@@ -39,6 +39,28 @@ class TestFrontendApp(unittest.TestCase):
         self.assertIn("CAD-STUDIO", response.text)
         self.assertIn("Saul Huillca", response.text)
 
+    def test_redesign_ui_comparator_and_zoom_controls(self):
+        """Verifica que el rediseño Precision Dark Studio incluya comparador y Zoom/Pan."""
+        response = self.client.get("/")
+
+        self.assertEqual(response.status_code, 200)
+        expected_ids = [
+            "compareModeView",
+            "compareDivider",
+            "compareBeforeImg",
+            "compareAfterImg",
+            "zoomInBtn",
+            "zoomOutBtn",
+            "zoomFitBtn",
+            "toggleGridBtn",
+            "toggleInvertBtn",
+            "togglePanBtn",
+            "loadSampleBtn",
+            "toastContainer",
+        ]
+        for element_id in expected_ids:
+            self.assertIn(f'id="{element_id}"', response.text)
+
     def test_health_check_endpoint(self):
         """Verifica el estado del servicio y la información del módulo."""
         response = self.client.get("/health")
