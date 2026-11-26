@@ -47,3 +47,17 @@ Thumbs.db
 
 # Variables de entorno y secretos
 .env
+
+# Entorno Anime y residuos accidentales
+/.venv_anime/
+/Lib/
+/Scripts/
+/Set-Location/
+/pyvenv.cfg
+
+# Checkpoints y caché de modelos locales
+/src/proteo/planos/checkpoints/*/model.safetensors
+/src/proteo/planos/checkpoints/*/.cache/
+
+# Copias de respaldo locales
+/src/proteo/planos/service.py.bak

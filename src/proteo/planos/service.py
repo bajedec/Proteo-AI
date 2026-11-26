@@ -1,10 +1,15 @@
-"""Servicio de procesamiento de planos arquitectonicos 2D mediante OpenCV y ezdxf."""
+"""Servicio híbrido de análisis de fachadas con SegFormer y vectorización CAD."""
 
 import os
+import threading
 import time
 
+# Modelo local SegFormer-B0 afinado para fachadas.
+MODEL_DIR = os.path.join(os.path.dirname(__file__), "checkpoints", "segformer-b0-facade-cmp")
+MODEL_INPUT_SIZE = 512
+MODEL_DEVICE_PREFERENCE = "cuda"
 
-# Procesamiento de imagen (OpenCV)
+# Procesamiento de imagen.
 MAX_DIMENSION = 768
 SCALE_LIMIT = 1.0
 BILATERAL_DIAMETER = 9
@@ -15,15 +20,97 @@ MIN_CONTOUR_LENGTH = 5.0
 MIN_POLYLINE_POINTS = 2
 LATENCY_DECIMALS = 2
 
-# Exportacion CAD (DXF)
+# Clases del modelo: fondo, muro, ventana, puerta, balcón y vegetación.
+FACADE_CLASSES = (1, 2, 3, 4)
+
+# Exportación CAD (DXF).
 DXF_VERSION = "R2010"
-DXF_UNITS_MM = 4
+DXF_UNITS_MM = 0
 DXF_LAYER_NAME = "PROTEO_TRAZOS"
 DXF_LAYER_COLOR = 7
 
-# Exportacion SVG
-SVG_BACKGROUND_COLOR = "#061126"
-SVG_STROKE_COLOR = "#38bdf8"
+# Exportación SVG.
+SVG_BACKGROUND_COLOR = "#ffffff"
+SVG_STROKE_COLOR = "#172033"
+
+_MODEL = None
+_PROCESSOR = None
+_MODEL_LOCK = threading.Lock()
+
+
+def _cargar_modelo():
+    """Carga una sola vez el modelo local y su procesador, inicialmente en CPU."""
+    global _MODEL, _PROCESSOR
+
+    if _MODEL is not None and _PROCESSOR is not None:
+        return _PROCESSOR, _MODEL
+
+    if not os.path.isdir(MODEL_DIR):
+        raise RuntimeError(
+            f"No se encontró el modelo SegFormer en: {MODEL_DIR}"
+        )
+
+    try:
+        from transformers import AutoImageProcessor, SegformerForSemanticSegmentation
+
+        processor = AutoImageProcessor.from_pretrained(
+            MODEL_DIR, local_files_only=True, use_fast=False
+        )
+        model = SegformerForSemanticSegmentation.from_pretrained(
+            MODEL_DIR, local_files_only=True
+        )
+        model.eval()
+        _PROCESSOR = processor
+        _MODEL = model
+        return _PROCESSOR, _MODEL
+    except Exception as exc:
+        raise RuntimeError(f"No se pudo cargar el modelo local SegFormer: {exc}") from exc
+
+
+def segmentar_fachada(imagen_bgr):
+    """Predice las clases de fachada y devuelve un mapa de etiquetas del tamaño original."""
+    import cv2
+    import numpy as np
+    import torch
+    import torch.nn.functional as functional
+    from PIL import Image
+
+    imagen_rgb = cv2.cvtColor(imagen_bgr, cv2.COLOR_BGR2RGB)
+    imagen_pil = Image.fromarray(imagen_rgb)
+
+    with _MODEL_LOCK:
+        processor, model = _cargar_modelo()
+        device = torch.device(
+            MODEL_DEVICE_PREFERENCE
+            if torch.cuda.is_available()
+            else "cpu"
+        )
+        model.to(device)
+        entradas = None
+        logits = None
+        try:
+            entradas = processor(images=imagen_pil, return_tensors="pt")
+            entradas = {key: value.to(device) for key, value in entradas.items()}
+
+            with torch.inference_mode():
+                logits = model(**entradas).logits
+                logits = functional.interpolate(
+                    logits,
+                    size=(imagen_bgr.shape[0], imagen_bgr.shape[1]),
+                    mode="bilinear",
+                    align_corners=False,
+                )
+                etiquetas = logits.argmax(dim=1)[0].to("cpu").numpy().astype(np.uint8)
+
+            return etiquetas
+        finally:
+            model.to("cpu")
+            if device.type == "cuda":
+                if entradas is not None:
+                    del entradas
+                if logits is not None:
+                    del logits
+                torch.cuda.empty_cache()
 
 
 def redimensionar_imagen(imagen):
@@ -42,7 +129,7 @@ def redimensionar_imagen(imagen):
 
 
 def extraer_bordes(imagen, isolate_bg=True):
-    """Convierte a grises, suaviza opcionalmente y detecta bordes con Canny."""
+    """Detecta detalles visuales complementarios con Canny."""
     import cv2
 
     grises = cv2.cvtColor(imagen, cv2.COLOR_BGR2GRAY)
@@ -52,6 +139,28 @@ def extraer_bordes(imagen, isolate_bg=True):
         else grises
     )
     return cv2.Canny(base, CANNY_LOW_THRESHOLD, CANNY_HIGH_THRESHOLD)
+
+
+def combinar_bordes_semanticos(etiquetas, bordes_fotograficos):
+    """Combina límites de las clases arquitectónicas con detalles de la fotografía."""
+    import cv2
+    import numpy as np
+
+    mascara = np.isin(etiquetas, FACADE_CLASSES).astype(np.uint8) * 255
+    bordes_semanticos = cv2.Canny(mascara, 50, 150)
+
+    # También se trazan las transiciones entre clases (muro, ventanas, puertas y balcones).
+    mapa_clases = etiquetas.copy()
+    mapa_clases[~np.isin(mapa_clases, FACADE_CLASSES)] = 0
+    mapa_clases = (mapa_clases * 40).astype(np.uint8)
+    transiciones = cv2.Canny(mapa_clases, 30, 90)
+
+    combinado = cv2.bitwise_or(bordes_semanticos, transiciones)
+    combinado = cv2.bitwise_or(combinado, bordes_fotograficos)
+
+    # Limpia puntos aislados sin borrar líneas finas.
+    kernel = np.ones((2, 2), dtype=np.uint8)
+    return cv2.morphologyEx(combinado, cv2.MORPH_CLOSE, kernel)
 
 
 def generar_dxf(bordes, alto, tolerancia_rdp, ruta_dxf):
@@ -88,7 +197,7 @@ def generar_dxf(bordes, alto, tolerancia_rdp, ruta_dxf):
 
 
 def generar_svg(poligonos, ancho, alto, grosor_linea, ruta_svg):
-    """Escribe el archivo SVG con los poligonos vectorizados."""
+    """Escribe el archivo SVG con los polígonos vectorizados."""
     encabezado = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="{alto}" '
         f'viewBox="0 0 {ancho} {alto}">'
@@ -114,7 +223,7 @@ def procesar_plano(
     rdp_tolerance=1.2,
     isolate_bg=True,
 ):
-    """Ejecuta el pipeline completo de boceto tecnico 2D y exportacion DXF/SVG."""
+    """Analiza una fotografía de fachada y genera boceto PNG, DXF y SVG."""
     import cv2
     import numpy as np
 
@@ -140,10 +249,21 @@ def procesar_plano(
         raise ValueError("No se pudo decodificar la imagen enviada.")
 
     img_resized, new_w, new_h = redimensionar_imagen(imagen)
-    edges = extraer_bordes(img_resized, isolate_bg=isolate_bg)
 
+    # La segmentación semántica es obligatoria: no se sustituye silenciosamente por Canny.
+    try:
+        etiquetas = segmentar_fachada(img_resized)
+    except Exception as exc:
+        raise RuntimeError(f"Falló el análisis IA de la fachada: {exc}") from exc
+
+    bordes_fotograficos = extraer_bordes(img_resized, isolate_bg=isolate_bg)
+    edges = combinar_bordes_semanticos(etiquetas, bordes_fotograficos)
+
+    # PNG de salida: fondo blanco y trazos oscuros.
     cv2.imwrite(png_path, cv2.bitwise_not(edges))
-    polylines_count, svg_polygons = generar_dxf(edges, new_h, rdp_tolerance, dxf_path)
+    polylines_count, svg_polygons = generar_dxf(
+        edges, new_h, rdp_tolerance, dxf_path
+    )
     generar_svg(svg_polygons, new_w, new_h, line_weight, svg_path)
 
     t_latency = round(time.perf_counter() - t_start, LATENCY_DECIMALS)

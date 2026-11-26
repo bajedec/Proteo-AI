@@ -1,3 +1,4 @@
+
 """
 PROTEO AI - Servidor de Aplicacion y Controlador Frontend
 Construccion de Software - Universidad Continental
@@ -6,6 +7,9 @@ Desarrollador Frontend: Saul Adain Huillca Rodriguez
 """
 
 import os
+import asyncio
+import json
+import subprocess
 from typing import Optional
 import uuid
 
@@ -15,12 +19,6 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from src.proteo.anime.config import load_hf_space_config
-from src.proteo.anime.service import AnimeService
-from src.proteo.clients.huggingface_client import (
-    HuggingFaceConfigError,
-    HuggingFaceConnectionError,
-    HuggingFaceResponseError,
-)
 from src.proteo.planos.service import procesar_plano
 from src.validadores import (
     validar_archivo_imagen,
@@ -44,6 +42,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 OUTPUTS_DIR = os.path.join(BASE_DIR, "outputs")
+ANIME_PYTHON = os.path.join(BASE_DIR, ".venv_anime", "Scripts", "python.exe")
 
 # Archivos subidos y parametros por defecto
 JOB_ID_LENGTH = 8
@@ -74,13 +73,124 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
 
 
-def get_anime_service():
-    """Devuelve la instancia activa de AnimeService (permite inyeccion en pruebas)."""
-    servicio = getattr(app.state, "anime_service", None)
-    if servicio is None:
-        servicio = AnimeService()
-        app.state.anime_service = servicio
-    return servicio
+async def ejecutar_worker_anime(
+    contents,
+    job_id,
+    profile,
+    seed,
+    steps,
+    guidance_scale,
+    strength,
+    controlnet_scale,
+):
+    """Ejecuta el procesamiento Anime en un entorno Python independiente."""
+
+    if not os.path.isfile(ANIME_PYTHON):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se encuentra el entorno independiente de Anime.",
+        )
+
+    solicitud = {
+        "image_hex": contents.hex(),
+        "outputs_dir": OUTPUTS_DIR,
+        "job_id": job_id,
+        "profile": profile,
+        "seed": seed,
+        "steps": steps,
+        "guidance_scale": guidance_scale,
+        "strength": strength,
+        "controlnet_scale": controlnet_scale,
+    }
+
+    configuracion = load_hf_space_config()
+
+    def ejecutar():
+        return subprocess.run(
+            [
+                ANIME_PYTHON,
+                "-m",
+                "src.proteo.anime.worker",
+            ],
+            input=json.dumps(solicitud),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            cwd=BASE_DIR,
+            timeout=float(configuracion.timeout_seconds) + 30,
+            check=False,
+        )
+
+    try:
+        proceso = await asyncio.to_thread(ejecutar)
+
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="El procesamiento Anime excedió el tiempo permitido.",
+        ) from exc
+
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo iniciar el entorno independiente de Anime.",
+        ) from exc
+
+    resultado = None
+
+    # Busca el resultado JSON aunque existan mensajes adicionales.
+    for linea in reversed(proceso.stdout.splitlines()):
+        try:
+            candidato = json.loads(linea)
+
+            if isinstance(candidato, dict) and "success" in candidato:
+                resultado = candidato
+                break
+
+        except json.JSONDecodeError:
+            continue
+
+    if resultado is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="El trabajador Anime no devolvió una respuesta válida.",
+        )
+
+    if not resultado.get("success"):
+        tipo_error = resultado.get("error_type", "")
+
+        codigos_error = {
+            "ValueError": status.HTTP_400_BAD_REQUEST,
+            "HuggingFaceConfigError": status.HTTP_503_SERVICE_UNAVAILABLE,
+            "HuggingFaceConnectionError": status.HTTP_502_BAD_GATEWAY,
+            "HuggingFaceResponseError": status.HTTP_502_BAD_GATEWAY,
+        }
+
+        codigo = codigos_error.get(
+            tipo_error,
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+        raise HTTPException(
+            status_code=codigo,
+            detail="No se pudo completar el procesamiento Anime.",
+        )
+
+    if proceso.returncode != 0:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="El trabajador Anime terminó inesperadamente.",
+        )
+
+    resultado_procesamiento = resultado.get("result")
+
+    if not isinstance(resultado_procesamiento, dict):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="La respuesta del trabajador Anime está incompleta.",
+        )
+
+    return resultado_procesamiento
 
 
 def obtener_media_type(nombre_archivo):
@@ -92,13 +202,17 @@ def obtener_media_type(nombre_archivo):
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
     """Renderiza la estacion de trabajo principal del Frontend."""
-    return templates.TemplateResponse(request=request, name="index.html")
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+    )
 
 
 @app.get("/health")
 async def health_check():
-    """Endpoint de estado para verificacion de disponibilidad y metadatos del servicio."""
+    """Endpoint de estado del servicio."""
     hf_config = load_hf_space_config()
+
     return {
         "status": "ok",
         "app": "Proteo AI CAD Studio",
@@ -131,13 +245,16 @@ async def process_image(
     controlnet_scale: Optional[float] = Form(None),
 ):
     """
-    Procesa una imagen en modo 'planos' (OpenCV/DXF/SVG) o 'anime' (Hugging Face ZeroGPU).
-    Mantiene 'planos' por defecto para compatibilidad con clientes previos.
+    Procesa imagenes en modo Planos o Anime.
+    Planos permanece como modo predeterminado.
     """
+
     contents = await file.read()
+
     try:
         validar_archivo_imagen(file.filename, contents)
         modo_activo = validar_modo_procesamiento(mode)
+
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -147,10 +264,15 @@ async def process_image(
     job_id = uuid.uuid4().hex[:JOB_ID_LENGTH]
     ext = os.path.splitext(file.filename)[1].lower()
 
+    # -------------------------------------------------
+    # MODO PLANOS
+    # -------------------------------------------------
     if modo_activo == "planos":
+
         try:
             grosor_valido = validar_grosor_linea(line_weight)
             tolerancia_valida = validar_tolerancia_rdp(rdp_tolerance)
+
             resultado = procesar_plano(
                 contenido=contents,
                 extension=ext,
@@ -160,6 +282,7 @@ async def process_image(
                 rdp_tolerance=tolerancia_valida,
                 isolate_bg=isolate_bg,
             )
+
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -167,6 +290,7 @@ async def process_image(
             ) from exc
 
         png_url = f"/api/download/{resultado['png_filename']}"
+
         return JSONResponse({
             "success": True,
             "mode": "planos",
@@ -179,13 +303,15 @@ async def process_image(
             "png_url": png_url,
         })
 
+    # -------------------------------------------------
+    # MODO ANIME
+    # -------------------------------------------------
     try:
         perfil_valido = validar_perfil_anime(anime_profile)
         seed_valido = None if seed is None else validar_seed(seed)
-        servicio_anime = get_anime_service()
-        resultado_anime = servicio_anime.procesar_anime(
-            contenido=contents,
-            outputs_dir=OUTPUTS_DIR,
+
+        resultado_anime = await ejecutar_worker_anime(
+            contents=contents,
             job_id=job_id,
             profile=perfil_valido,
             seed=seed_valido,
@@ -194,23 +320,15 @@ async def process_image(
             strength=strength,
             controlnet_scale=controlnet_scale,
         )
+
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
-    except HuggingFaceConfigError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-    except (HuggingFaceConnectionError, HuggingFaceResponseError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(exc),
-        ) from exc
 
     png_url = f"/api/download/{resultado_anime['png_filename']}"
+
     return JSONResponse({
         "success": True,
         "mode": "anime",
@@ -227,7 +345,8 @@ async def process_image(
 
 @app.get("/api/download/{filename}")
 async def download_file(filename: str):
-    """Permite al usuario descargar los archivos generados en formatos DXF, SVG y PNG."""
+    """Permite descargar archivos generados en DXF, SVG y PNG."""
+
     safe_filename = os.path.basename(filename)
     file_path = os.path.join(OUTPUTS_DIR, safe_filename)
 
