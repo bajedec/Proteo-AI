@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const MODE_COPY = {
     planos: {
-      badge: 'Motor local · OpenCV',
+      badge: 'Motor local · SegFormer-B0 + OpenCV',
       cta: 'Generar boceto técnico',
       configHint: 'Ajusta el estilo del trazo y la simplificación.',
       processing: 'Vectorizando tu imagen en local…',
@@ -298,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
       pngCardDesc.textContent = isAnime ? 'Imagen PNG en alta calidad' : 'Vista rápida del resultado';
     }
     if (techMode) techMode.textContent = isAnime ? 'Anime (remoto)' : 'Planos 2D';
-    if (techEngine) techEngine.textContent = isAnime ? 'Hugging Face ZeroGPU' : 'OpenCV local';
+    if (techEngine) techEngine.textContent = isAnime ? 'Hugging Face ZeroGPU' : 'SegFormer-B0 + OpenCV';
 
     engineModeBtns.forEach((btn) => {
       const active = btn.dataset.engineMode === activeEngineMode;

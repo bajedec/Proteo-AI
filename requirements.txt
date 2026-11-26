@@ -2,6 +2,8 @@
 # PROTEO AI - DEPENDENCIAS DEL PROYECTO
 # Construccion de Software - Universidad Continental
 # ==================================================
+# Nota: PyTorch CPU se instala desde el indice oficial de CPU en Docker/CI:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 # --- Backend Web & Templates ---
 fastapi>=0.110.0
@@ -10,15 +12,18 @@ jinja2>=3.1.0
 python-multipart>=0.0.9
 python-dotenv>=1.0.0
 
-# --- Procesamiento de Imagenes & Planos CAD ---
+# --- IA Local (SegFormer-B0 Fachadas), Vision & Planos CAD ---
 numpy>=1.24.0
 Pillow>=10.0.0
 opencv-python-headless>=4.8.0
 ezdxf>=1.1.0
+transformers>=4.40.0
+safetensors>=0.4.0
+huggingface-hub>=0.24.0
 
-# --- Cliente Remoto Hugging Face ZeroGPU (sin pesos locales) ---
+# --- Cliente Remoto Hugging Face ZeroGPU (Modo Anime) ---
 # API verificada contra gradio_client 2.7.2 (Client token/verbose/httpx_kwargs,
-# handle_file y predict con kwargs). No instala PyTorch ni Diffusers.
+# handle_file y predict con kwargs).
 gradio_client>=2.7.0,<3.0.0
 
 # --- Testing, Cobertura y Calidad de Codigo ---

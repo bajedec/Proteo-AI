@@ -5,6 +5,8 @@ import threading
 import time
 
 # Modelo local SegFormer-B0 afinado para fachadas.
+MODEL_REPO_ID = "Marco333/segformer-b0-facade-cmp"
+MODEL_WEIGHTS_FILE = "model.safetensors"
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "checkpoints", "segformer-b0-facade-cmp")
 MODEL_INPUT_SIZE = 512
 MODEL_DEVICE_PREFERENCE = "cuda"
@@ -38,6 +40,21 @@ _PROCESSOR = None
 _MODEL_LOCK = threading.Lock()
 
 
+def get_planos_model_info():
+    """Devuelve metadatos y disponibilidad de los pesos locales de SegFormer-B0."""
+    weights_path = os.path.join(MODEL_DIR, MODEL_WEIGHTS_FILE)
+    weights_present = os.path.isfile(weights_path) and os.path.getsize(weights_path) > 0
+    return {
+        "name": "SegFormer-B0 Facade CMP",
+        "repo_id": MODEL_REPO_ID,
+        "task": "semantic-segmentation",
+        "input_size": f"{MODEL_INPUT_SIZE}x{MODEL_INPUT_SIZE}",
+        "classes": ["background", "facade_wall", "window", "door", "balcony", "vegetation_occluder"],
+        "weights_present": weights_present,
+        "loaded": _MODEL is not None,
+    }
+
+
 def _cargar_modelo():
     """Carga una sola vez el modelo local y su procesador, inicialmente en CPU."""
     global _MODEL, _PROCESSOR
@@ -51,10 +68,10 @@ def _cargar_modelo():
         )
 
     try:
-        from transformers import AutoImageProcessor, SegformerForSemanticSegmentation
+        from transformers import SegformerForSemanticSegmentation, SegformerImageProcessor
 
-        processor = AutoImageProcessor.from_pretrained(
-            MODEL_DIR, local_files_only=True, use_fast=False
+        processor = SegformerImageProcessor.from_pretrained(
+            MODEL_DIR, local_files_only=True
         )
         model = SegformerForSemanticSegmentation.from_pretrained(
             MODEL_DIR, local_files_only=True

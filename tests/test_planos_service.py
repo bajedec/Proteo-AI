@@ -8,7 +8,7 @@ import unittest
 import ezdxf
 from PIL import Image, ImageDraw
 
-from src.proteo.planos.service import procesar_plano
+from src.proteo.planos.service import get_planos_model_info, procesar_plano
 
 
 class TestPlanosService(unittest.TestCase):
@@ -47,6 +47,12 @@ class TestPlanosService(unittest.TestCase):
             self.assertEqual(doc.dxfversion, "AC1024")
             with open(svg_path, "r", encoding="utf-8") as f:
                 self.assertIn("<svg", f.read())
+
+    def test_get_planos_model_info_devuelve_metadatos(self):
+        info = get_planos_model_info()
+        self.assertEqual(info["repo_id"], "Marco333/segformer-b0-facade-cmp")
+        self.assertEqual(info["task"], "semantic-segmentation")
+        self.assertTrue(info["weights_present"])
 
     def test_procesar_plano_bytes_invalidos_falla(self):
         with tempfile.TemporaryDirectory() as tmpdir:

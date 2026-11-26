@@ -25,7 +25,7 @@ from src.proteo.clients.huggingface_client import (
     HuggingFaceConnectionError,
     HuggingFaceResponseError,
 )
-from src.proteo.planos.service import procesar_plano
+from src.proteo.planos.service import get_planos_model_info, procesar_plano
 from src.validadores import (
     validar_archivo_imagen,
     validar_grosor_linea,
@@ -218,6 +218,7 @@ async def index(request: Request):
 async def health_check():
     """Endpoint de estado del servicio."""
     hf_config = load_hf_space_config()
+    planos_model = get_planos_model_info()
 
     return {
         "status": "ok",
@@ -228,6 +229,7 @@ async def health_check():
         "developer": "Saul Adain Huillca Rodriguez",
         "active_theme": "Aerospace Dark CAD",
         "engines": ["planos", "anime"],
+        "planos_model": planos_model,
         "anime_remote_configured": bool(hf_config.space_id),
         "anime_space_id": hf_config.space_id,
         "anime_api_name": hf_config.api_name,
