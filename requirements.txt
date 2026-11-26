@@ -3,25 +3,25 @@
 # Construccion de Software - Universidad Continental
 # ==================================================
 
-# --- Machine Learning & Procesamiento de Imagenes ---
+# --- Backend Web & Templates ---
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+jinja2>=3.1.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.0
+
+# --- Procesamiento de Imagenes & Planos CAD ---
 numpy>=1.24.0
 Pillow>=10.0.0
-opencv-python>=4.8.0
-matplotlib>=3.7.0
-pandas>=2.0.0
-
-# --- Ecosistema Hugging Face ---
-transformers>=4.35.0
-datasets>=2.14.0
-accelerate>=0.24.0
-onnxruntime>=1.16.0
-
-# --- Vectorizacion y Exportacion CAD ---
+opencv-python-headless>=4.8.0
 ezdxf>=1.1.0
 
-# --- Interfaz de Usuario (Frontend) ---
-gradio>=4.0.0
+# --- Cliente Remoto Hugging Face ZeroGPU (sin pesos locales) ---
+# API verificada contra gradio_client 2.7.2 (Client token/verbose/httpx_kwargs,
+# handle_file y predict con kwargs). No instala PyTorch ni Diffusers.
+gradio_client>=2.7.0,<3.0.0
 
-# --- Testing, Cobertura y Calidad de Codigo (Semana 11) ---
+# --- Testing, Cobertura y Calidad de Codigo ---
+httpx>=0.27.0
 coverage>=7.0.0
 flake8>=6.0.0

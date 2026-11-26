@@ -1,44 +1,41 @@
 <!DOCTYPE html>
-<html class="dark" lang="es">
+<html lang="es">
 <head>
   <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-  <meta content="web_dashboard" name="shell-type"/>
-  <title>Proteo AI: Technical Sketch &amp; CAD Studio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PROTEO AI — Estudio de imagen, planos e ilustración</title>
+  <meta name="description" content="PROTEO AI transforma fotografías en bocetos arquitectónicos 2D e ilustraciones de estilo anime. Producto de Baje de C++."/>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1019'/%3E%3Cpath d='M10.5 26V7h7.2a5.6 5.6 0 0 1 0 11.2h-7' fill='none' stroke='%235C9BFF' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M18.6 20.2 25.5 27' stroke='%23A78BFA' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E"/>
 
-  <!-- Google Fonts: Geist + JetBrains Mono (Synced with Figma Proteo Tokens) -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
 
-  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: "class",
       theme: {
         extend: {
           colors: {
-            "studio-canvas": "#090B10",
-            "studio-surface": "#0E1117",
-            "studio-elevated": "#141923",
-            "studio-hover": "#1B2230",
-            "studio-cad": "#070D19",
-            "line-subtle": "#1E2636",
-            "line-strong": "#2E3A50",
-            "ink-primary": "#F1F5F9",
-            "ink-secondary": "#94A3B8",
-            "ink-muted": "#64748B",
-            "accent-cyan": "#38BDF8",
-            "accent-cyan-soft": "#0C2536",
-            "accent-cyan-fg": "#04131C",
-            "accent-emerald": "#34D399",
-            "accent-amber": "#FBBF24",
-            "accent-violet": "#A78BFA"
+            canvas: "#070A12",
+            surface: "#0B1019",
+            elevated: "#111A28",
+            hover: "#172133",
+            line: "#1B2434",
+            "line-strong": "#2A3550",
+            ink: "#F4F2ED",
+            "ink-soft": "#A7B2C5",
+            "ink-muted": "#6E7C93",
+            accent: "#4F8CFF",
+            "accent-soft": "#10203A",
+            "accent-2": "#A78BFA",
+            success: "#34D399",
+            warn: "#FBBF24",
+            danger: "#F87171"
           },
           fontFamily: {
-            "sans": ["Geist", "system-ui", "sans-serif"],
-            "mono": ["JetBrains Mono", "ui-monospace", "monospace"]
+            sans: ["Geist", "Segoe UI", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"]
           }
         }
       }
@@ -47,632 +44,1955 @@
 
   <style>
     :root {
-      --bg-canvas: #090B10;
-      --bg-surface: #0E1117;
-      --bg-elevated: #141923;
-      --bg-hover: #1B2230;
-      --bg-viewport-cad: #070D19;
-      --border-subtle: #1E2636;
-      --border-strong: #2E3A50;
-      --text-primary: #F1F5F9;
-      --text-secondary: #94A3B8;
-      --text-muted: #64748B;
-      --accent-primary: #38BDF8;
-      --accent-primary-soft: #0C2536;
-      --accent-primary-fg: #04131C;
-      --accent-emerald: #34D399;
-      --accent-amber: #FBBF24;
-      --accent-violet: #A78BFA;
+      --bg: #070A12;
+      --surface: #0B1019;
+      --elevated: #111A28;
+      --hover: #172133;
+      --line: #1B2434;
+      --line-strong: #2A3550;
+      --ink: #F4F2ED;
+      --ink-soft: #A7B2C5;
+      --ink-muted: #6E7C93;
+      --accent: #4F8CFF;
+      --accent-soft: #10203A;
+      --accent-2: #A78BFA;
+      --success: #34D399;
+      --warn: #FBBF24;
+      --danger: #F87171;
+      --cad: #050810;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
     }
 
-    html, body {
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
       margin: 0;
-      padding: 0;
-      background-color: var(--bg-canvas);
-      color: var(--text-primary);
-      overscroll-behavior: none;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Geist", "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(1100px 520px at 12% -8%, rgba(79, 140, 255, 0.10), transparent 62%),
+        radial-gradient(900px 460px at 102% -2%, rgba(167, 139, 250, 0.08), transparent 58%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Custom Precision Range Sliders */
-    input[type="range"].studio-slider {
-      -webkit-appearance: none;
+    .is-hidden { display: none !important; }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2A3550; }
+
+    /* ---------- Header ---------- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      height: 64px;
+      padding: 0 20px;
+      background: rgba(7, 10, 18, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: inherit;
+      flex-shrink: 0;
+    }
+
+    .brand-tile {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(150deg, rgba(79, 140, 255, 0.22), rgba(167, 139, 250, 0.14));
+      border: 1px solid rgba(79, 140, 255, 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .brand-mark { width: 23px; height: 23px; display: block; }
+
+    .brand-name {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      line-height: 1.1;
+    }
+
+    .brand-ai {
+      margin-left: 5px;
+      background: linear-gradient(90deg, #7FB0FF, var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-team {
+      display: block;
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      max-width: 340px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+    }
+
+    .file-chip svg { flex-shrink: 0; color: var(--ink-muted); }
+
+    .file-chip .file-chip-name {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-pill .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-pill.is-active {
+      color: var(--success);
+      background: rgba(52, 211, 153, 0.08);
+      border-color: rgba(52, 211, 153, 0.26);
+    }
+
+    .status-pill.is-busy {
+      color: var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      border-color: rgba(251, 191, 36, 0.26);
+    }
+
+    .status-pill.is-busy .status-dot { animation: pulseDot 1.2s ease-in-out infinite; }
+
+    .status-pill.is-error {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.08);
+      border-color: rgba(248, 113, 113, 0.26);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-soft);
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--hover);
+    }
+    /* ---------- Layout & panels ---------- */
+    .workspace {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.018), transparent 140px), var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .config-panel {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .result-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .step {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #9DC0FF;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.24);
+      margin-top: 1px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .section-head p {
+      margin: 3px 0 0;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .sub-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* ---------- Mode cards ---------- */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      padding: 13px;
+      border-radius: 13px;
+      border: 1px solid var(--line);
+      background: var(--elevated);
+      text-align: left;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+    }
+
+    .mode-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+
+    .mode-card.is-active {
+      border-color: rgba(79, 140, 255, 0.55);
+      background: linear-gradient(160deg, rgba(79, 140, 255, 0.14), rgba(167, 139, 250, 0.06));
+      box-shadow: inset 0 0 0 1px rgba(79, 140, 255, 0.14);
+    }
+
+    .mode-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-card.is-active .mode-icon {
+      color: #BBD3FF;
+      background: rgba(79, 140, 255, 0.18);
+      border-color: rgba(79, 140, 255, 0.3);
+    }
+
+    .mode-name { font-size: 12.5px; font-weight: 650; }
+
+    .mode-desc {
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: var(--ink-muted);
+      padding-right: 10px;
+    }
+
+    .mode-check {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      color: transparent;
+      transition: all 0.18s ease;
+    }
+
+    .mode-card.is-active .mode-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04122B;
+    }
+
+    .engine-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .engine-badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* ---------- Dropzone ---------- */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.012);
+      transition: border-color 0.18s ease, background 0.18s ease;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .dropzone:hover, .dropzone.is-dragover {
+      border-color: rgba(79, 140, 255, 0.62);
+      background: rgba(79, 140, 255, 0.05);
+    }
+
+    .dropzone.is-invalid { border-color: rgba(248, 113, 113, 0.65); }
+
+    .dropzone-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 22px 16px;
+      text-align: center;
+    }
+
+    .dropzone-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #9DC0FF;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.24);
+      margin-bottom: 2px;
+    }
+
+    .dropzone-title { font-size: 12.5px; font-weight: 600; }
+
+    .dropzone-sub { font-size: 10.5px; color: var(--ink-muted); }
+
+    .dropzone-preview {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px;
+    }
+
+    .dropzone-preview img {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--line-strong);
+      background: #0E1524;
+      flex-shrink: 0;
+    }
+
+    .file-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-specs {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .field-error {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--danger);
+    }
+
+    /* ---------- Fields ---------- */
+    .field { display: flex; flex-direction: column; gap: 7px; }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .field-help {
+      font-size: 10.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    .value-chip {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #A9C6FF;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.22);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--elevated);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .text-input::placeholder { color: var(--ink-muted); }
+
+    .text-input:focus {
+      outline: none;
+      border-color: rgba(79, 140, 255, 0.6);
+      box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.14);
+    }
+
+    .range {
       appearance: none;
+      -webkit-appearance: none;
       width: 100%;
       height: 4px;
       border-radius: 999px;
       background: linear-gradient(
         to right,
-        var(--accent-primary) 0%,
-        var(--accent-primary) var(--slider-pct, 32%),
-        var(--bg-hover) var(--slider-pct, 32%),
-        var(--bg-hover) 100%
+        var(--accent) 0%,
+        var(--accent) var(--pct, 50%),
+        #1D283B var(--pct, 50%),
+        #1D283B 100%
       );
-      outline: none;
       cursor: pointer;
+      outline: none;
     }
 
-    input[type="range"].studio-slider::-webkit-slider-thumb {
+    .range::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
       width: 14px;
       height: 14px;
-      border-radius: 999px;
-      background: #F1F5F9;
-      border: 2.5px solid #38BDF8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.18);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
-    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+    .range::-webkit-slider-thumb:hover {
       transform: scale(1.12);
-      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 0 5px rgba(79, 140, 255, 0.24);
     }
 
-    input[type="range"].studio-slider::-moz-range-thumb {
+    .range::-moz-range-thumb {
       width: 14px;
       height: 14px;
-      border-radius: 999px;
-      background: #F1F5F9;
-      border: 2.5px solid #38BDF8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.18);
       cursor: pointer;
     }
 
-    /* Architectural CAD Blueprint Grid */
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: #26324A;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .switch .switch-pin {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #8FA0BA;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .switch[aria-checked="true"] { background: var(--accent); }
+
+    .switch[aria-checked="true"] .switch-pin {
+      transform: translateX(16px);
+      background: #061224;
+    }
+
+    /* ---------- Accordion ---------- */
+    .accordion {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--elevated);
+      overflow: hidden;
+    }
+
+    .accordion summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .accordion summary::-webkit-details-marker { display: none; }
+
+    .accordion summary .acc-hint {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .accordion .chev { transition: transform 0.18s ease; color: var(--ink-muted); flex-shrink: 0; }
+
+    .accordion[open] .chev { transform: rotate(180deg); }
+
+    .acc-body {
+      padding: 2px 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn-primary {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      color: #F7FAFF;
+      background: linear-gradient(135deg, #3D7BFF, #6A5CFF);
+      border: 1px solid rgba(120, 160, 255, 0.5);
+      box-shadow: 0 12px 26px -14px rgba(79, 140, 255, 0.6);
+      transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+
+    .btn-primary:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: none;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--elevated);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      color: var(--ink);
+      border-color: rgba(79, 140, 255, 0.5);
+      background: var(--hover);
+    }
+
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .run-hint {
+      text-align: center;
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+    /* ---------- Result panel ---------- */
+    .result-panel { padding: 16px; display: flex; flex-direction: column; gap: 13px; }
+
+    .result-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-eyebrow {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .result-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .stat-mono {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--elevated);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .badge::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-ready {
+      color: var(--ink-soft);
+      background: rgba(167, 178, 197, 0.08);
+      border: 1px solid rgba(167, 178, 197, 0.18);
+    }
+
+    .badge-busy {
+      color: var(--warn);
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.24);
+    }
+
+    .badge-success {
+      color: var(--success);
+      background: rgba(52, 211, 153, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+    }
+
+    .badge-error {
+      color: var(--danger);
+      background: rgba(248, 113, 113, 0.08);
+      border: 1px solid rgba(248, 113, 113, 0.24);
+    }
+
+    /* ---------- Toolbar ---------- */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 500;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .toolbar-btn:hover { color: var(--ink); background: var(--hover); }
+
+    .toolbar-btn.is-active {
+      color: var(--ink);
+      background: var(--hover);
+      border-color: var(--line-strong);
+      font-weight: 600;
+    }
+
+    .toolbar-btn.is-active svg { color: #9DC0FF; }
+
+    .toolbar-btn.compact { padding: 0 8px; font-family: var(--mono); font-size: 11px; }
+
+    /* ---------- Viewport ---------- */
+    .viewport {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--cad);
+      overflow: hidden;
+    }
+
     .cad-grid-bg {
       background-image:
-        linear-gradient(to right, rgba(30, 41, 59, 0.42) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(30, 41, 59, 0.42) 1px, transparent 1px);
-      background-size: 32px 32px;
+        linear-gradient(to right, rgba(42, 53, 80, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(42, 53, 80, 0.28) 1px, transparent 1px);
+      background-size: 34px 34px;
     }
 
-    /* Scanning Animation during AI CPU Inference */
-    @keyframes scanBeam {
-      0% { transform: translateY(-100%); opacity: 0.2; }
-      50% { opacity: 0.9; }
-      100% { transform: translateY(500%); opacity: 0.2; }
-    }
-    .animate-scan {
-      animation: scanBeam 1.6s ease-in-out infinite;
-    }
-
-    /* Sketch Dark/Blueprint Inversion Filter */
-    .sketch-inverted {
-      filter: invert(1) hue-rotate(180deg) contrast(1.15);
+    .canvas-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      will-change: transform;
+      transform-origin: center;
     }
 
-    /* Clean thin scrollbars */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .compare-stage {
+      position: relative;
+      width: min(100%, 860px);
+      aspect-ratio: 16 / 10;
+      max-height: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #0A0E16;
+      overflow: hidden;
+      user-select: none;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
+
+    .stage-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      background: #0A0E16;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #1E2636;
+
+    .compare-before {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 10px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
       border-radius: 999px;
+      background: rgba(7, 10, 18, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--line-strong);
+      font-size: 9.5px;
+      font-weight: 650;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      pointer-events: none;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #2E3A50;
+
+    .stage-badge.left { left: 10px; }
+    .stage-badge.right { right: 10px; color: #A9C6FF; border-color: rgba(79, 140, 255, 0.45); }
+
+    .stage-badge .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 30;
+      width: 30px;
+      margin-left: -15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+    }
+
+    .divider-line {
+      width: 2px;
+      height: 100%;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(79, 140, 255, 0.8);
+    }
+
+    .divider-handle {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s ease;
+    }
+
+    .divider:hover .divider-handle,
+    .divider:focus-visible .divider-handle { transform: scale(1.08); }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      max-width: 1040px;
+    }
+
+    .split-grid.is-single { grid-template-columns: 1fr; }
+
+    .sketch-inverted { filter: invert(1) hue-rotate(180deg); }
+
+    .canvas-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #0A0E16;
+      overflow: hidden;
+    }
+
+    .canvas-tile.accent { border-color: rgba(79, 140, 255, 0.35); }
+
+    .canvas-tile img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .viewport-empty {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(500px 260px at 50% 40%, rgba(79, 140, 255, 0.07), transparent 70%);
+    }
+
+    .viewport-empty .empty-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      color: #9DC0FF;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.26);
+      margin-bottom: 4px;
+    }
+
+    .viewport-empty h3 { margin: 0; font-size: 14px; font-weight: 650; }
+
+    .viewport-empty p { margin: 0; max-width: 300px; font-size: 11px; line-height: 1.55; color: var(--ink-muted); }
+
+    .output-placeholder {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 50%;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.012);
+      border-left: 1px dashed rgba(42, 53, 80, 0.6);
+      pointer-events: none;
+    }
+
+    .output-placeholder strong { font-size: 11.5px; font-weight: 600; color: var(--ink-soft); }
+    .output-placeholder span { font-size: 10px; }
+
+    .processing-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(7, 10, 18, 0.74);
+      backdrop-filter: blur(3px);
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 72px;
+      background: linear-gradient(to bottom, transparent, rgba(79, 140, 255, 0.22), transparent);
+      border-bottom: 1px solid rgba(79, 140, 255, 0.7);
+      animation: scanBeam 1.7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanBeam {
+      0% { transform: translateY(-100%); opacity: 0.15; }
+      50% { opacity: 0.85; }
+      100% { transform: translateY(560%); opacity: 0.15; }
+    }
+
+    .processing-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 15px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid rgba(79, 140, 255, 0.45);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(79, 140, 255, 0.28);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .processing-card strong { font-size: 11.5px; font-weight: 600; }
+
+    .processing-sub { font-size: 10px; color: var(--ink-muted); max-width: 280px; text-align: center; line-height: 1.5; }
+
+    .viewport-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 16, 25, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .result-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 11px;
+      border-top: 1px solid var(--line);
+    }
+    /* ---------- Downloads ---------- */
+    .downloads-panel { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    .downloads-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .downloads-grid.is-single { grid-template-columns: 1fr; }
+
+    .download-card {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--elevated);
+      transition: border-color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .download-card:not(.is-disabled):hover { border-color: rgba(79, 140, 255, 0.4); }
+    .download-card.is-disabled { opacity: 0.55; }
+
+    .format-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 140, 255, 0.26);
+      color: #A9C6FF;
+    }
+
+    .format-tag.violet {
+      color: #C9B8FF;
+      background: rgba(167, 139, 250, 0.1);
+      border-color: rgba(167, 139, 250, 0.28);
+    }
+
+    .format-tag.amber {
+      color: #FCD34D;
+      background: rgba(251, 191, 36, 0.08);
+      border-color: rgba(251, 191, 36, 0.26);
+    }
+
+    .download-card h3 { margin: 0; font-size: 12px; font-weight: 600; }
+    .download-card p { margin: 2px 0 0; font-size: 10px; color: var(--ink-muted); }
+
+    /* ---------- Technical info ---------- */
+    .tech-panel { padding: 0 16px; }
+
+    .tech-panel summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    .tech-panel summary::-webkit-details-marker { display: none; }
+    .tech-panel[open] summary { border-bottom: 1px solid var(--line); }
+    .tech-panel[open] .chev { transform: rotate(180deg); }
+    .tech-panel .chev { transition: transform 0.18s ease; color: var(--ink-muted); }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding: 14px 0 16px;
+      margin: 0;
+    }
+
+    .tech-grid dt {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .tech-grid dd {
+      margin: 3px 0 0;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+
+    /* ---------- Footer ---------- */
+    .app-footer {
+      max-width: 1480px;
+      margin: 6px auto 0;
+      padding: 18px 20px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .footer-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+    .footer-brand strong { color: var(--ink); font-weight: 650; letter-spacing: 0.04em; }
+    .footer-brand .sep { color: var(--ink-muted); }
+    .footer-desc { margin: 0; max-width: 460px; line-height: 1.5; }
+    .footer-meta { display: inline-flex; align-items: center; gap: 10px; }
+    .footer-version { font-family: var(--mono); font-size: 10px; }
+
+    .link-btn {
+      color: var(--ink-soft);
+      font-size: 11px;
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .link-btn:hover { color: var(--ink); border-color: rgba(79, 140, 255, 0.6); }
+
+    /* ---------- About dialog ---------- */
+    .about-dialog {
+      width: min(540px, calc(100% - 32px));
+      padding: 0;
+      border-radius: 18px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    .about-dialog::backdrop {
+      background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(6px);
+    }
+
+    .about-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .about-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .about-brand { display: flex; align-items: center; gap: 10px; }
+    .about-brand strong { font-size: 14px; letter-spacing: 0.12em; }
+    .about-brand span { display: block; font-size: 10.5px; color: var(--ink-muted); letter-spacing: 0; }
+    .about-body p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .about-grid dt { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-muted); }
+    .about-grid dd { margin: 3px 0 0; font-size: 11.5px; color: var(--ink); }
+    .about-note { font-size: 10.5px; color: var(--ink-muted); border-top: 1px solid var(--line); padding-top: 12px; }
+
+    /* ---------- Toasts ---------- */
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 11px 13px;
+      border-radius: 11px;
+      background: rgba(11, 16, 25, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+      font-size: 11.5px;
+      line-height: 1.45;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.is-visible { opacity: 1; transform: translateY(0); }
+    .toast .toast-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+    .toast--success { border-color: rgba(52, 211, 153, 0.4); }
+    .toast--success .toast-dot { background: var(--success); }
+    .toast--error { border-color: rgba(248, 113, 113, 0.4); }
+    .toast--error .toast-dot { background: var(--danger); }
+    .toast--warning { border-color: rgba(251, 191, 36, 0.4); }
+    .toast--warning .toast-dot { background: var(--warn); }
+    .toast--info { border-color: rgba(79, 140, 255, 0.4); }
+    .toast--info .toast-dot { background: var(--accent); }
+    .toast span.toast-text { color: var(--ink); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1080px) {
+      .workspace-grid { grid-template-columns: 340px minmax(0, 1fr); }
+      .tech-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 920px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .config-panel { order: 1; }
+      .result-column { order: 2; }
+      .downloads-grid { grid-template-columns: 1fr; }
+      .viewport, .canvas-layer { min-height: 300px; }
+      .split-grid { grid-template-columns: 1fr; }
+      .canvas-tile { min-height: 200px; }
+      .app-header { height: auto; min-height: 58px; padding: 8px 14px; flex-wrap: wrap; }
+      .workspace { padding: 14px; }
+      .about-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .mode-grid { grid-template-columns: 1fr; }
+      .compare-stage { aspect-ratio: 4 / 3; }
+      .stage-badge { font-size: 8.5px; padding: 3px 7px; }
+      .viewport-hint { display: none; }
+      .tech-grid { grid-template-columns: 1fr 1fr; }
+      .file-chip { display: none; }
+      .result-stats { width: 100%; justify-content: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
 
-<body class="bg-studio-canvas font-sans text-ink-primary antialiased select-none min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
+<body class="font-sans">
 
-  <!-- =================================================================== -->
-  <!-- 1. TOP NAVIGATION BAR (52px)                                        -->
-  <!-- =================================================================== -->
-  <header class="h-[52px] flex-shrink-0 bg-studio-surface border-b border-line-subtle px-4 lg:px-5 flex items-center justify-between gap-3 z-50">
-    <!-- Left: Brand + Active Document Breadcrumb -->
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="w-[30px] h-[30px] rounded-lg bg-accent-cyan-soft border border-accent-cyan/40 flex items-center justify-center flex-shrink-0">
-        <svg class="w-4 h-4 text-accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
-          <path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/>
-          <path d="M12 22V12M12 12L3 7m9 5l9-5" stroke-width="1.75"/>
-        </svg>
-      </div>
+  <!-- Isotipo original PROTEO: P geométrica + trazo de transformación -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="is-hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="proteoGrad" x1="8" y1="6" x2="27" y2="30" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#5C9BFF"/>
+        <stop offset="1" stop-color="#A78BFA"/>
+      </linearGradient>
+    </defs>
+    <symbol id="proteoMark" viewBox="0 0 32 32">
+      <path d="M10.5 26V7h7.2a5.6 5.6 0 0 1 0 11.2h-7" fill="none" stroke="url(#proteoGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M18.6 20.2 25.5 27" fill="none" stroke="#A78BFA" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="10.5" cy="26" r="2" fill="#5C9BFF"/>
+    </symbol>
+  </svg>
 
-      <div class="flex items-center gap-2 flex-shrink-0">
-        <span class="text-[15px] font-bold tracking-tight text-ink-primary uppercase">PROTEO</span>
-        <span class="px-2 py-0.5 rounded bg-accent-cyan-soft text-accent-cyan font-mono text-[10px] font-bold tracking-wider">
-          AI // CAD-STUDIO
-        </span>
-      </div>
-
-      <div class="hidden md:block h-[18px] w-px bg-line-subtle"></div>
-
-      <!-- Active Document Pill -->
-      <div class="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-studio-elevated border border-line-subtle min-w-0">
-        <svg class="w-3.5 h-3.5 text-ink-secondary flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"/>
-          <path d="M14 2v6h6"/>
-        </svg>
-        <span id="activeProjectLabel" class="font-mono text-[11px] font-medium text-ink-primary truncate max-w-[200px]">
-          PROTEO_AUTO_ESTUDIO.DWG
-        </span>
-        <span class="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-studio-hover font-mono text-[9px] font-bold text-accent-emerald flex-shrink-0">
-          <span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
-          ACTIVO
-        </span>
-      </div>
-    </div>
-
-    <!-- Center: Model Status Pill -->
-    <div class="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-studio-elevated border border-line-subtle">
-      <span class="relative flex h-2 w-2">
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-emerald opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-2 w-2 bg-accent-emerald"></span>
+  <!-- ============================ HEADER ============================ -->
+  <header class="app-header">
+    <a class="brand" href="/" aria-label="PROTEO AI, inicio">
+      <span class="brand-tile">
+        <svg class="brand-mark" aria-hidden="true"><use href="#proteoMark"></use></svg>
       </span>
-      <span class="font-mono text-[10px] font-medium text-ink-secondary">ONNX LineArt · CPU-Ready</span>
+      <span>
+        <span class="brand-name">PROTEO<span class="brand-ai">AI</span></span>
+        <span class="brand-team">por Baje de C++</span>
+      </span>
+    </a>
+
+    <div class="file-chip ml-auto" id="activeFileChip" title="Archivo seleccionado">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+        <path d="M14 3v5h5"/>
+      </svg>
+      <span id="activeProjectLabel" class="file-chip-name">Sin archivo</span>
     </div>
 
-    <!-- Right: Team Credit + Repo + Avatar -->
-    <div class="flex items-center gap-2.5 flex-shrink-0">
-      <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-studio-elevated border border-line-subtle text-[11px]">
-        <span class="text-ink-secondary font-medium">Baje de C++</span>
-        <span class="text-ink-muted font-bold">·</span>
-        <span class="text-accent-cyan font-semibold">Saul Huillca</span>
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <div id="statusPill" class="status-pill is-active" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="statusText">Activo</span>
       </div>
-
       <a href="https://github.com/bajedec/Proteo-AI" target="_blank" rel="noopener noreferrer"
-         title="Repositorio GitHub Proteo-AI"
-         class="w-[30px] h-[30px] rounded-lg bg-studio-elevated border border-line-subtle hover:border-line-strong hover:text-accent-cyan text-ink-secondary flex items-center justify-center transition-colors">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 9l3 3-3 3m5 0h3M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z"/>
+         class="icon-btn" title="Repositorio de PROTEO AI en GitHub" aria-label="Repositorio en GitHub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>
         </svg>
       </a>
-
-      <div class="w-[30px] h-[30px] rounded-full bg-accent-cyan text-accent-cyan-fg flex items-center justify-center font-bold text-[11px]"
-           title="Saul Adain Huillca Rodriguez — Frontend Developer">
-        SH
-      </div>
+      <button id="aboutBtn" type="button" class="icon-btn" title="Acerca de PROTEO AI" aria-label="Acerca de PROTEO AI">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 16v-4M12 8h.01"/>
+        </svg>
+      </button>
     </div>
   </header>
+  <!-- ============================ WORKSPACE ============================ -->
+  <main class="workspace">
+    <div class="workspace-grid">
 
-  <!-- =================================================================== -->
-  <!-- 2. MAIN WORKSPACE BODY                                              -->
-  <!-- =================================================================== -->
-  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+      <!-- ---------------- Columna de configuración ---------------- -->
+      <section class="panel config-panel" aria-label="Configuración del trabajo">
 
-    <!-- ----------------------------------------------------------------- -->
-    <!-- 2A. LEFT INSPECTOR SIDEBAR (340px)                                -->
-    <!-- ----------------------------------------------------------------- -->
-    <aside class="w-full lg:w-[340px] flex-shrink-0 bg-studio-surface border-b lg:border-b-0 lg:border-r border-line-subtle flex flex-col justify-between min-h-0">
-      <div class="p-[18px] flex flex-col gap-[18px] overflow-y-auto">
+        <!-- 00 · Modo -->
+        <div class="flex flex-col gap-2.5">
+          <div class="section-head">
+            <span class="step">00</span>
+            <div>
+              <h2>Modo de trabajo</h2>
+              <p>Elige qué quieres crear a partir de tu imagen.</p>
+            </div>
+          </div>
 
-        <!-- Section 01: Image Upload Dropzone -->
-        <section class="flex flex-col gap-2">
-          <div class="flex items-center justify-between font-mono text-[10px] tracking-wider">
-            <span class="text-ink-muted font-bold">01 · IMAGEN DE ENTRADA</span>
-            <span class="text-accent-cyan font-medium">RASTER RGB</span>
+          <div class="mode-grid" role="radiogroup" aria-label="Modo de trabajo">
+            <button type="button" data-engine-mode="planos" role="radio" aria-checked="true"
+                    class="mode-card engine-mode-btn is-active">
+              <span class="mode-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 17l6-6 4 4 8-8"/>
+                  <path d="M3 21h18"/>
+                </svg>
+              </span>
+              <span class="mode-name">Planos</span>
+              <span class="mode-desc">Bocetos y planos 2D con líneas limpias.</span>
+              <span class="mode-check" aria-hidden="true">✓</span>
+            </button>
+
+            <button type="button" data-engine-mode="anime" role="radio" aria-checked="false"
+                    class="mode-card engine-mode-btn">
+              <span class="mode-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l2.1 5.9L20 11l-5.9 2.1L12 19l-2.1-5.9L4 11l5.9-2.1L12 3z"/>
+                  <path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16z"/>
+                </svg>
+              </span>
+              <span class="mode-name">Anime</span>
+              <span class="mode-desc">Convierte tu foto en ilustración japonesa.</span>
+              <span class="mode-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+
+          <span id="engineModeBadge" class="engine-badge">Motor local · OpenCV</span>
+        </div>
+
+        <!-- 01 · Imagen -->
+        <div class="flex flex-col gap-2.5">
+          <div class="section-head">
+            <span class="step">01</span>
+            <div>
+              <h2>Imagen de entrada</h2>
+              <p>Arrastra una foto o elígela desde tu equipo.</p>
+            </div>
           </div>
 
           <input type="file" id="fileInput" accept=".png,.jpg,.jpeg" class="hidden"/>
 
-          <div id="dropzone"
-               class="group bg-studio-canvas border border-dashed border-line-strong hover:border-accent-cyan/70 rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer transition-all">
-            <div class="w-[38px] h-[38px] rounded-lg bg-accent-cyan-soft border border-accent-cyan/35 text-accent-cyan flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-              </svg>
+          <div id="dropzone" class="dropzone" role="button" tabindex="0"
+               aria-label="Seleccionar imagen de entrada">
+            <div id="dropzoneEmpty" class="dropzone-empty">
+              <span class="dropzone-icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4m0 0L8 8m4-4l4 4"/>
+                  <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+              </span>
+              <span class="dropzone-title">Arrastra tu imagen aquí</span>
+              <span class="dropzone-sub">o haz clic para buscarla en tu equipo</span>
+              <span class="file-specs mt-1">PNG o JPG · máximo 10 MB</span>
+              <button id="loadSampleBtn" type="button" class="btn-secondary mt-2">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+                </svg>
+                Probar con un ejemplo
+              </button>
             </div>
-            <div id="fileNameLabel" class="text-[13px] font-semibold text-ink-primary truncate max-w-[260px]">
-              Arrastra o sube una imagen
+
+            <div id="dropzonePreview" class="dropzone-preview is-hidden">
+              <img id="uploadPreviewImg" alt="Vista previa de la imagen seleccionada"/>
+              <div class="min-w-0 flex-1">
+                <p id="fileNameLabel" class="file-name">imagen.png</p>
+                <p id="fileSpecsLabel" class="file-specs">PNG · 0.0 MB</p>
+                <button id="removeFileBtn" type="button" class="link-btn mt-1.5">Quitar imagen</button>
+              </div>
             </div>
-            <div id="fileSpecsLabel" class="text-[11px] text-ink-secondary mt-0.5">
-              .PNG, .JPG · Máx 10 MB · Autos, casas, objetos
+          </div>
+
+          <p id="fileError" class="field-error is-hidden" role="alert"></p>
+        </div>
+
+        <!-- 02 · Configuración -->
+        <div class="flex flex-col gap-3">
+          <div class="section-head">
+            <span class="step">02</span>
+            <div>
+              <h2>Configuración</h2>
+              <p id="configHint">Ajusta el estilo del trazo y la simplificación.</p>
             </div>
-            <button id="loadSampleBtn" type="button"
-                    class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-elevated border border-line-subtle hover:border-accent-cyan/60 text-accent-cyan text-[11px] font-medium transition-colors">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          </div>
+
+          <!-- Planos -->
+          <div id="planosControlsGroup" class="flex flex-col gap-4">
+            <div class="field">
+              <span class="sub-label">Estilo de topología</span>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-preset="blueprint" aria-pressed="true"
+                        class="style-preset-btn toolbar-btn flex-col !h-auto py-2.5 gap-1.5 is-active">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8"/>
+                  </svg>
+                  <span>Plano CAD</span>
+                </button>
+                <button type="button" data-preset="minimal" aria-pressed="false"
+                        class="style-preset-btn toolbar-btn flex-col !h-auto py-2.5 gap-1.5">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 14 15 20 7"/>
+                  </svg>
+                  <span>Mínimo</span>
+                </button>
+                <button type="button" data-preset="manga" aria-pressed="false"
+                        class="style-preset-btn toolbar-btn flex-col !h-auto py-2.5 gap-1.5">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 19l7-7 3 3-7 7-3-3z"/>
+                    <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
+                  </svg>
+                  <span>Manga</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="flex items-center justify-between gap-3">
+                <label for="lineWeightInput" class="field-label">Grosor del trazo</label>
+                <span id="lineWeightVal" class="value-chip">1.50 pt</span>
+              </div>
+              <input id="lineWeightInput" type="range" min="0.5" max="4.0" step="0.25" value="1.50" class="range"/>
+              <div class="flex justify-between field-help">
+                <span>Fino</span>
+                <span>Estructural</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="flex items-center justify-between gap-3">
+                <label for="rdpInput" class="field-label">Simplificación CAD</label>
+                <span id="rdpVal" class="value-chip">ε 1.20</span>
+              </div>
+              <input id="rdpInput" type="range" min="0.4" max="3.0" step="0.2" value="1.20" class="range"/>
+              <div class="flex justify-between field-help">
+                <span>Más detalle</span>
+                <span>Rectas limpias</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-elevated px-3.5 py-3">
+              <div class="min-w-0">
+                <p class="text-[11.5px] font-semibold text-ink">Aislar el sujeto</p>
+                <p class="field-help mt-0.5">Reduce fondos, árboles y sombras.</p>
+              </div>
+              <button id="toggleBg" type="button" role="switch" aria-checked="true"
+                      aria-label="Aislar el sujeto y filtrar el fondo" class="switch">
+                <span id="togglePin" class="switch-pin"></span>
+              </button>
+            </div>
+          </div>
+          <!-- Anime -->
+          <div id="animeControlsGroup" class="flex flex-col gap-4 is-hidden">
+            <div class="field">
+              <span class="sub-label">Perfil de ilustración</span>
+              <div class="grid grid-cols-2 gap-2" role="group" aria-label="Perfil de ilustración">
+                <button type="button" data-anime-profile="general" aria-pressed="true"
+                        class="anime-profile-btn toolbar-btn is-active">General</button>
+                <button type="button" data-anime-profile="portrait" aria-pressed="false"
+                        class="anime-profile-btn toolbar-btn">Retrato</button>
+                <button type="button" data-anime-profile="character" aria-pressed="false"
+                        class="anime-profile-btn toolbar-btn">Personaje</button>
+                <button type="button" data-anime-profile="background" aria-pressed="false"
+                        class="anime-profile-btn toolbar-btn">Paisaje</button>
+              </div>
+              <p id="profileHint" class="field-help">Ilustración equilibrada para fotos cotidianas.</p>
+            </div>
+
+            <details id="animeAdvanced" class="accordion">
+              <summary>
+                <span>
+                  Configuración avanzada
+                  <span class="acc-hint">Semilla y parámetros del modelo remoto</span>
+                </span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </summary>
+              <div class="acc-body">
+                <div class="field">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="animeSeedInput" class="field-label">Semilla</label>
+                    <span class="value-chip">opcional</span>
+                  </div>
+                  <input id="animeSeedInput" type="number" min="-1" max="4294967295" placeholder="-1 = aleatoria"
+                         class="text-input"/>
+                  <p class="field-help">Si la dejas vacía se usa 42. Con -1 se genera una semilla aleatoria.</p>
+                </div>
+
+                <div class="field">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="animeStepsInput" class="field-label">Pasos de inferencia</label>
+                    <span id="animeStepsVal" class="value-chip">35</span>
+                  </div>
+                  <input id="animeStepsInput" type="range" min="10" max="50" step="1" value="35" class="range"/>
+                  <p class="field-help">Más pasos aportan detalle, pero tardan más en la GPU.</p>
+                </div>
+
+                <div class="field">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="animeGuidanceInput" class="field-label">Guidance scale</label>
+                    <span id="animeGuidanceVal" class="value-chip">7.0</span>
+                  </div>
+                  <input id="animeGuidanceInput" type="range" min="1" max="15" step="0.5" value="7" class="range"/>
+                  <p class="field-help">Cuánto sigue el modelo tu prompt. Valores altos son más literales.</p>
+                </div>
+
+                <div class="field">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="animeStrengthInput" class="field-label">Strength</label>
+                    <span id="animeStrengthVal" class="value-chip">0.75</span>
+                  </div>
+                  <input id="animeStrengthInput" type="range" min="0.1" max="1" step="0.01" value="0.75" class="range"/>
+                  <p class="field-help">Cuánto se transforma la foto original. Bajo conserva más la estructura.</p>
+                </div>
+
+                <div class="field">
+                  <div class="flex items-center justify-between gap-3">
+                    <label for="animeControlnetInput" class="field-label">ControlNet Depth</label>
+                    <span id="animeControlnetVal" class="value-chip">0.65</span>
+                  </div>
+                  <input id="animeControlnetInput" type="range" min="0" max="1.5" step="0.05" value="0.65" class="range"/>
+                  <p class="field-help">Peso de la profundidad de la foto sobre la composición final.</p>
+                </div>
+              </div>
+            </details>
+
+            <p class="field-help">La ilustración se genera en un Space remoto de Hugging Face. La primera vez puede tardar más.</p>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-1">
+            <button id="runAiBtn" type="button" class="btn-primary">
+              <svg id="runBtnIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
               </svg>
-              <span>Usar ejemplo: Auto Estudio</span>
+              <span id="runBtnText">Generar boceto técnico</span>
             </button>
-          </div>
-        </section>
-
-        <!-- Section 02: Preprocessing Toggle -->
-        <section class="flex flex-col gap-2">
-          <div class="font-mono text-[10px] font-bold text-ink-muted tracking-wider">
-            02 · PREPROCESAMIENTO
-          </div>
-
-          <div class="bg-studio-elevated border border-line-subtle rounded-lg px-3.5 py-3 flex items-center justify-between gap-3">
-            <div class="flex flex-col min-w-0">
-              <span class="text-xs font-medium text-ink-primary">Aislar sujeto y filtrar fondo</span>
-              <span class="text-[11px] text-ink-secondary">Reduce texturas de árboles y sombras</span>
-            </div>
-            <button id="toggleBg" type="button" role="switch" aria-checked="true" aria-label="Aislar sujeto y filtrar fondo"
-                    class="relative w-9 h-5 rounded-full bg-accent-cyan flex items-center px-0.5 cursor-pointer transition-colors flex-shrink-0">
-              <span id="togglePin" class="w-4 h-4 rounded-full bg-accent-cyan-fg shadow transform translate-x-4 transition-transform duration-200"></span>
-            </button>
-          </div>
-        </section>
-
-        <!-- Section 03: AI Vector Engine Controls -->
-        <section class="flex flex-col gap-3.5">
-          <div class="flex items-center justify-between font-mono text-[10px] tracking-wider">
-            <span class="text-ink-muted font-bold">03 · MOTOR DE LÍNEAS IA</span>
-            <span class="text-accent-cyan font-medium">ONNX-CPU</span>
-          </div>
-
-          <!-- Topology Presets -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-medium text-ink-secondary">Estilo de topología</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" data-preset="blueprint"
-                      class="style-preset-btn active-preset bg-accent-cyan-soft border border-accent-cyan/60 text-accent-cyan rounded-lg py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 text-[11px] font-semibold transition-all">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M3 17l6-6 4 4 8-8"/>
-                </svg>
-                <span>Plano CAD</span>
-              </button>
-
-              <button type="button" data-preset="minimal"
-                      class="style-preset-btn bg-studio-elevated border border-line-subtle hover:border-line-strong text-ink-secondary hover:text-ink-primary rounded-lg py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition-all">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="4 17 10 11 14 15 20 7"/>
-                </svg>
-                <span>Mínimo</span>
-              </button>
-
-              <button type="button" data-preset="manga"
-                      class="style-preset-btn bg-studio-elevated border border-line-subtle hover:border-line-strong text-ink-secondary hover:text-ink-primary rounded-lg py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 text-[11px] font-medium transition-all">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19l7-7 3 3-7 7-3-3z"/>
-                  <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>
-                </svg>
-                <span>Manga Ink</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Slider 1: Line Weight -->
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <label for="lineWeightInput" class="text-xs font-medium text-ink-primary">Grosor de trazo</label>
-              <span id="lineWeightVal" class="px-2 py-0.5 rounded bg-studio-elevated border border-line-subtle font-mono text-[11px] font-bold text-accent-cyan">
-                1.50 pt
-              </span>
-            </div>
-            <input id="lineWeightInput" type="range" min="0.5" max="4.0" step="0.25" value="1.50"
-                   class="studio-slider" style="--slider-pct: 28.6%;"/>
-            <div class="flex justify-between font-mono text-[10px] text-ink-muted">
-              <span>0.5 pt Fino</span>
-              <span>4.0 pt Estructural</span>
-            </div>
-          </div>
-
-          <!-- Slider 2: RDP Simplification -->
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <label for="rdpInput" class="text-xs font-medium text-ink-primary">Simplificación CAD (ε)</label>
-              <span id="rdpVal" class="px-2 py-0.5 rounded bg-studio-elevated border border-line-subtle font-mono text-[11px] font-bold text-accent-cyan">
-                ε = 1.20
-              </span>
-            </div>
-            <input id="rdpInput" type="range" min="0.4" max="3.0" step="0.2" value="1.20"
-                   class="studio-slider" style="--slider-pct: 30.8%;"/>
-            <div class="flex justify-between font-mono text-[10px] text-ink-muted">
-              <span>Mayor curvatura</span>
-              <span>Rectas CAD</span>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- Pinned Bottom Primary CTA Dock -->
-      <div class="p-4 border-t border-line-subtle bg-studio-surface flex flex-col items-center gap-2 flex-shrink-0">
-        <button id="runAiBtn" type="button"
-                class="w-full h-11 rounded-lg bg-accent-cyan hover:bg-[#7DD3FC] disabled:opacity-60 disabled:cursor-not-allowed text-accent-cyan-fg font-semibold text-[13px] flex items-center justify-center gap-2 shadow-[0_6px_20px_-2px_rgba(56,189,248,0.28)] transition-all active:scale-[0.985]">
-          <svg id="runBtnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
-          </svg>
-          <span id="runBtnText">Generar Boceto Técnico</span>
-        </button>
-        <span class="font-mono text-[10px] text-ink-muted text-center">
-          Ctrl + Enter · Inferencia local en CPU
-        </span>
-      </div>
-    </aside>
-
-    <!-- ----------------------------------------------------------------- -->
-    <!-- 2B. RIGHT CANVAS & EXPORT WORKSTATION                             -->
-    <!-- ----------------------------------------------------------------- -->
-    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-studio-canvas p-3.5 lg:px-[18px] lg:py-3.5 gap-3.5">
-
-      <!-- Viewport Toolbar -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0">
-        <!-- Segmented View Mode Switcher -->
-        <div class="inline-flex items-center p-[3px] rounded-lg bg-studio-surface border border-line-subtle gap-0.5" role="tablist" aria-label="Modos de vista">
-          <button type="button" data-mode="compare"
-                  class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-studio-hover border border-line-strong text-ink-primary transition-all">
-            <svg class="w-3.5 h-3.5 text-accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/>
-            </svg>
-            <span>Comparar</span>
-          </button>
-
-          <button type="button" data-mode="side"
-                  class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-transparent text-ink-secondary hover:text-ink-primary transition-all">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="16" rx="2"/>
-              <path d="M12 4v16"/>
-            </svg>
-            <span>Lado a Lado</span>
-          </button>
-
-          <button type="button" data-mode="single"
-                  class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-transparent text-ink-secondary hover:text-ink-primary transition-all">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="4" width="18" height="16" rx="2"/>
-            </svg>
-            <span>Solo Boceto</span>
-          </button>
-        </div>
-
-        <!-- Zoom & Canvas Utility Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Zoom Pill -->
-          <div class="inline-flex items-center p-[3px] rounded-lg bg-studio-surface border border-line-subtle gap-0.5">
-            <button id="zoomOutBtn" type="button" title="Alejar (−)"
-                    class="w-7 h-[26px] rounded-md text-ink-secondary hover:text-ink-primary hover:bg-studio-hover font-mono text-xs flex items-center justify-center transition-colors">
-              −
-            </button>
-            <button id="zoomResetPill" type="button" title="Restablecer al 100%"
-                    class="min-w-[50px] h-[26px] px-1.5 rounded-md font-mono text-[11px] font-bold text-ink-primary hover:bg-studio-hover flex items-center justify-center transition-colors">
-              100%
-            </button>
-            <button id="zoomInBtn" type="button" title="Acercar (+)"
-                    class="w-7 h-[26px] rounded-md text-ink-secondary hover:text-ink-primary hover:bg-studio-hover font-mono text-xs flex items-center justify-center transition-colors">
-              +
-            </button>
-            <div class="h-3.5 w-px bg-line-subtle mx-0.5"></div>
-            <button id="zoomFitBtn" type="button" title="Centrar y ajustar vista"
-                    class="h-[26px] px-2.5 rounded-md font-mono text-[11px] font-medium text-ink-secondary hover:text-ink-primary hover:bg-studio-hover transition-colors">
-              Ajustar
-            </button>
-          </div>
-
-          <!-- Canvas Tool Toggles -->
-          <div class="inline-flex items-center p-[3px] rounded-lg bg-studio-surface border border-line-subtle gap-1">
-            <button id="toggleGridBtn" type="button" aria-pressed="true" title="Mostrar u ocultar grilla CAD"
-                    class="h-[26px] px-2.5 rounded-md font-mono text-[11px] font-medium bg-accent-cyan-soft border border-accent-cyan/40 text-accent-cyan transition-all">
-              Grilla
-            </button>
-            <button id="toggleInvertBtn" type="button" aria-pressed="false" title="Invertir polaridad del boceto CAD"
-                    class="h-[26px] px-2.5 rounded-md font-mono text-[11px] font-medium border border-transparent text-ink-secondary hover:text-ink-primary hover:bg-studio-hover transition-all">
-              Invertir
-            </button>
-            <button id="togglePanBtn" type="button" aria-pressed="false" title="Modo desplazamiento (o mantén Espacio)"
-                    class="h-[26px] px-2.5 rounded-md font-mono text-[11px] font-medium border border-transparent text-ink-secondary hover:text-ink-primary hover:bg-studio-hover transition-all">
-              Pan
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- =============================================================== -->
-      <!-- INTERACTIVE VIEWPORT (Before/After Comparator + Zoom/Pan)       -->
-      <!-- =============================================================== -->
-      <div id="viewportCanvas"
-           class="relative flex-1 min-h-[380px] lg:min-h-0 w-full rounded-xl bg-studio-cad border border-line-subtle overflow-hidden flex items-center justify-center">
-        <!-- Toggleable Architectural Grid -->
-        <div id="cadGridOverlay" class="absolute inset-0 pointer-events-none cad-grid-bg transition-opacity duration-200"></div>
-
-        <!-- Zoom & Pan Transform Layer -->
-        <div id="canvasTransformLayer" class="relative w-full h-full flex items-center justify-center p-6 lg:p-10 will-change-transform origin-center">
-
-          <!-- MODE 1: INTERACTIVE BEFORE/AFTER COMPARATOR (DEFAULT) -->
-          <div id="compareModeView"
-               class="relative max-w-full max-h-full aspect-[16/10] w-[820px] rounded-lg bg-studio-canvas border border-line-strong shadow-[0_12px_28px_-4px_rgba(0,0,0,0.65)] overflow-hidden select-none">
-
-            <!-- Base Layer: Generated CAD Sketch (Right / After) -->
-            <img id="compareAfterImg" src="/static/img/sample_output.png" alt="Boceto Técnico CAD"
-                 draggable="false"
-                 class="sketch-target absolute inset-0 w-full h-full object-contain bg-white pointer-events-none transition-[filter] duration-200"/>
-
-            <!-- Clipped Layer: Original Image (Left / Before) -->
-            <div id="compareBeforeClip"
-                 class="absolute inset-0 overflow-hidden pointer-events-none"
-                 style="clip-path: inset(0 50% 0 0);">
-              <img id="compareBeforeImg" src="/static/img/sample_input.jpg" alt="Foto Original RGB"
-                   draggable="false"
-                   class="absolute inset-0 w-full h-full object-contain bg-white pointer-events-none"/>
-            </div>
-
-            <!-- Corner Badges -->
-            <div class="absolute top-3 left-3 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-canvas/85 backdrop-blur border border-line-strong font-mono text-[10px] font-bold text-ink-primary">
-              <span class="w-1.5 h-1.5 rounded-full bg-accent-amber"></span>
-              <span>ORIGINAL · RGB</span>
-            </div>
-            <div class="absolute top-3 right-3 z-20 pointer-events-none inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-canvas/90 backdrop-blur border border-accent-cyan/50 font-mono text-[10px] font-bold text-accent-cyan">
-              <span class="w-1.5 h-1.5 rounded-full bg-accent-cyan"></span>
-              <span>BOCETO CAD · 100% VECTOR</span>
-            </div>
-
-            <!-- Interactive Vertical Divider + Draggable Handle -->
-            <div id="compareDivider"
-                 role="slider" tabindex="0" aria-label="Comparador Antes y Después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
-                 class="absolute top-0 bottom-0 z-30 w-8 -ml-4 cursor-ew-resize flex items-center justify-center group focus:outline-none"
-                 style="left: 50%;">
-              <div class="w-[2px] h-full bg-accent-cyan shadow-[0_0_12px_rgba(56,189,248,0.85)]"></div>
-              <div id="compareHandle"
-                   class="absolute w-9 h-9 rounded-full bg-studio-surface border-2 border-accent-cyan text-accent-cyan flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.7)] group-hover:scale-110 group-focus:ring-2 group-focus:ring-accent-cyan/50 transition-transform">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>
-                </svg>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODE 2 & 3: SIDE-BY-SIDE / SINGLE SKETCH VIEW -->
-          <div id="splitGridView" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 w-full h-full max-w-[1040px]">
-            <!-- Original Panel -->
-            <div id="leftCanvasPanel" class="relative rounded-lg bg-studio-canvas border border-line-strong overflow-hidden flex items-center justify-center p-3">
-              <div class="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-canvas/85 backdrop-blur border border-line-strong font-mono text-[10px] font-bold text-ink-primary">
-                <span class="w-1.5 h-1.5 rounded-full bg-accent-amber"></span>
-                <span>FOTO ORIGINAL · RGB</span>
-              </div>
-              <img id="previewInput" src="/static/img/sample_input.jpg" alt="Foto Original"
-                   draggable="false"
-                   class="max-h-full max-w-full object-contain rounded"/>
-            </div>
-
-            <!-- CAD Sketch Panel -->
-            <div id="rightCanvasPanel" class="relative rounded-lg bg-studio-canvas border border-accent-cyan/35 overflow-hidden flex items-center justify-center p-3">
-              <div class="absolute top-2.5 left-2.5 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-studio-canvas/90 backdrop-blur border border-accent-cyan/50 font-mono text-[10px] font-bold text-accent-cyan">
-                <span class="w-1.5 h-1.5 rounded-full bg-accent-cyan animate-pulse"></span>
-                <span>BOCETO TÉCNICO CAD · 100% VECTOR</span>
-              </div>
-              <img id="previewOutput" src="/static/img/sample_output.png" alt="Boceto Generado"
-                   draggable="false"
-                   class="sketch-target max-h-full max-w-full object-contain rounded transition-[filter] duration-200"/>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- AI Processing Scan Overlay -->
-        <div id="processingOverlay" class="hidden absolute inset-0 z-40 bg-studio-canvas/75 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
-          <div class="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-transparent via-accent-cyan/25 to-transparent border-b border-accent-cyan/80 animate-scan pointer-events-none"></div>
-          <div class="px-4 py-2.5 rounded-full bg-studio-surface border border-accent-cyan/50 shadow-2xl flex items-center gap-3">
-            <span class="w-2.5 h-2.5 rounded-full bg-accent-cyan animate-ping"></span>
-            <span class="font-mono text-xs font-bold text-ink-primary tracking-wide">EXTRAYENDO TOPOLOGÍA VECTORIAL EN CPU...</span>
-          </div>
-        </div>
-
-        <!-- Bottom-Left Floating Interaction Hint Pill -->
-        <div class="hidden sm:inline-flex absolute bottom-3.5 left-3.5 z-30 items-center gap-2 px-3 py-1.5 rounded-full bg-studio-surface/90 backdrop-blur border border-line-subtle font-mono text-[10px] text-ink-secondary pointer-events-none">
-          <span id="viewportHintText">Rueda: Zoom · Arrastrar: Pan · Divisor: 50%</span>
-        </div>
-
-        <!-- Bottom-Right Floating Telemetry HUD Capsule -->
-        <div class="absolute bottom-3.5 right-3.5 z-30 inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-studio-surface/95 backdrop-blur border border-line-strong shadow-[0_12px_28px_-4px_rgba(0,0,0,0.6)] font-mono text-[11px]">
-          <span class="inline-flex items-center gap-1.5 text-accent-cyan font-bold">
-            <span class="w-1.5 h-1.5 rounded-full bg-accent-cyan"></span>
-            <span id="statLatency">1.50s LATENCIA</span>
-          </span>
-          <span class="h-3 w-px bg-line-strong"></span>
-          <span id="statPolylines" class="text-ink-primary font-medium">1,065 POLILÍNEAS CAD</span>
-          <span class="h-3 w-px bg-line-strong"></span>
-          <span id="statStatus" class="text-accent-emerald font-bold uppercase">LISTO</span>
-        </div>
-      </div>
-
-      <!-- =============================================================== -->
-      <!-- EXPORT CENTER DOCK (3-COLUMN BENTO)                             -->
-      <!-- =============================================================== -->
-      <section class="flex flex-col gap-2.5 flex-shrink-0">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-mono text-[11px] font-bold tracking-wider text-ink-primary uppercase">
-            EXPORTAR RESULTADOS · CENTRO DE DESCARGA
-          </h2>
-          <span class="font-mono text-[10px] text-ink-muted">
-            AutoCAD R2010 · Blender Grease Pencil · Illustrator · 300 DPI
-          </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <!-- Card 1: DXF -->
-          <div class="bg-studio-surface border border-line-subtle hover:border-line-strong rounded-xl px-4 py-3.5 flex flex-col justify-between gap-3 transition-colors">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="px-2 py-1 rounded-md bg-accent-cyan-soft border border-accent-amber/35 font-mono text-[11px] font-bold text-accent-amber flex-shrink-0">
-                  DXF
-                </span>
-                <div class="flex flex-col min-w-0">
-                  <span class="text-[13px] font-semibold text-ink-primary truncate">Plano AutoCAD .DXF</span>
-                  <span class="text-[11px] text-ink-secondary truncate">LWPOLYLINE nativas · Capas CAD</span>
-                </div>
-              </div>
-              <span class="font-mono text-[10px] font-medium text-ink-muted flex-shrink-0">R2010</span>
-            </div>
-            <button id="downloadDxf" type="button"
-                    class="export-btn w-full py-2 px-3 rounded-lg bg-studio-elevated hover:bg-studio-hover border border-line-strong hover:border-accent-cyan/60 text-ink-primary text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all">
-              <svg class="w-3.5 h-3.5 text-accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-              </svg>
-              <span>Descargar .DXF</span>
-            </button>
-          </div>
-
-          <!-- Card 2: SVG -->
-          <div class="bg-studio-surface border border-line-subtle hover:border-line-strong rounded-xl px-4 py-3.5 flex flex-col justify-between gap-3 transition-colors">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="px-2 py-1 rounded-md bg-accent-cyan-soft border border-accent-violet/35 font-mono text-[11px] font-bold text-accent-violet flex-shrink-0">
-                  SVG
-                </span>
-                <div class="flex flex-col min-w-0">
-                  <span class="text-[13px] font-semibold text-ink-primary truncate">Vector .SVG (Blender)</span>
-                  <span class="text-[11px] text-ink-secondary truncate">Trazos vectoriales · Blender</span>
-                </div>
-              </div>
-              <span class="font-mono text-[10px] font-medium text-ink-muted flex-shrink-0">W3C</span>
-            </div>
-            <button id="downloadSvg" type="button"
-                    class="export-btn w-full py-2 px-3 rounded-lg bg-studio-elevated hover:bg-studio-hover border border-line-strong hover:border-accent-cyan/60 text-ink-primary text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all">
-              <svg class="w-3.5 h-3.5 text-accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-              </svg>
-              <span>Descargar .SVG</span>
-            </button>
-          </div>
-
-          <!-- Card 3: PNG -->
-          <div class="bg-studio-surface border border-line-subtle hover:border-line-strong rounded-xl px-4 py-3.5 flex flex-col justify-between gap-3 transition-colors">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="px-2 py-1 rounded-md bg-accent-cyan-soft border border-accent-cyan/35 font-mono text-[11px] font-bold text-accent-cyan flex-shrink-0">
-                  PNG
-                </span>
-                <div class="flex flex-col min-w-0">
-                  <span class="text-[13px] font-semibold text-ink-primary truncate">Boceto .PNG 2D HD</span>
-                  <span class="text-[11px] text-ink-secondary truncate">Boceto 2D limpio · Sin ruido</span>
-                </div>
-              </div>
-              <span class="font-mono text-[10px] font-medium text-ink-muted flex-shrink-0">300 DPI</span>
-            </div>
-            <button id="downloadPng" type="button"
-                    class="export-btn w-full py-2 px-3 rounded-lg bg-studio-elevated hover:bg-studio-hover border border-line-strong hover:border-accent-cyan/60 text-ink-primary text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-all">
-              <svg class="w-3.5 h-3.5 text-accent-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-              </svg>
-              <span>Descargar .PNG</span>
-            </button>
+            <p class="run-hint">Ctrl + Enter para generar</p>
           </div>
         </div>
       </section>
 
-    </main>
-  </div>
+      <!-- ---------------- Columna de resultado ---------------- -->
+      <section class="result-column" aria-label="Resultado del procesamiento">
 
-  <!-- =================================================================== -->
-  <!-- 3. BOTTOM TECHNICAL STATUS BAR (32px)                               -->
-  <!-- =================================================================== -->
-  <footer class="h-8 flex-shrink-0 bg-studio-surface border-t border-line-subtle px-4 lg:px-5 flex items-center justify-between font-mono text-[10px] text-ink-secondary z-40">
-    <div class="flex items-center gap-3.5 overflow-x-auto">
-      <div class="inline-flex items-center gap-1.5 flex-shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
-        <span class="text-accent-emerald font-bold">SYS: ONLINE</span>
-      </div>
-      <span class="hidden sm:inline text-ink-secondary">MEM: ~150 MB RAM</span>
-      <span class="hidden md:inline text-ink-secondary">MOTOR: Local CPU Ingestion</span>
-      <span id="footerZoomStatus" class="text-accent-cyan font-medium">ZOOM: 100%</span>
+        <div class="panel result-panel">
+          <div class="result-head">
+            <div>
+              <span class="section-eyebrow">Resultado</span>
+              <h2 id="resultTitle" class="result-title">Boceto técnico</h2>
+            </div>
+            <div class="result-stats">
+              <span id="statStatus" class="badge badge-ready" role="status" aria-live="polite">Listo</span>
+              <span id="statLatency" class="stat-mono" title="Tiempo de generación">— s</span>
+            </div>
+          </div>
+
+          <!-- Barra de herramientas del lienzo -->
+          <div class="toolbar">
+            <div class="segmented" role="tablist" aria-label="Modos de vista">
+              <button type="button" data-mode="compare" role="tab" aria-selected="true"
+                      class="view-mode-btn toolbar-btn is-active">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/>
+                </svg>
+                <span>Comparar</span>
+              </button>
+              <button type="button" data-mode="side" role="tab" aria-selected="false"
+                      class="view-mode-btn toolbar-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                  <path d="M12 4v16"/>
+                </svg>
+                <span>Lado a lado</span>
+              </button>
+              <button type="button" data-mode="single" role="tab" aria-selected="false"
+                      class="view-mode-btn toolbar-btn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2"/>
+                </svg>
+                <span id="singleViewLabel">Solo boceto</span>
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="segmented">
+                <button id="zoomOutBtn" type="button" class="toolbar-btn compact" title="Alejar" aria-label="Alejar">−</button>
+                <button id="zoomResetPill" type="button" class="toolbar-btn compact" title="Restablecer al 100%">100%</button>
+                <button id="zoomInBtn" type="button" class="toolbar-btn compact" title="Acercar" aria-label="Acercar">+</button>
+                <button id="zoomFitBtn" type="button" class="toolbar-btn" title="Centrar y ajustar">Ajustar</button>
+              </div>
+
+              <div class="segmented">
+                <button id="toggleGridBtn" type="button" aria-pressed="true" class="toolbar-btn is-active"
+                        title="Mostrar u ocultar la grilla">Grilla</button>
+                <button id="toggleInvertBtn" type="button" aria-pressed="false" class="toolbar-btn"
+                        title="Invertir la polaridad del boceto">Invertir</button>
+                <button id="togglePanBtn" type="button" aria-pressed="false" class="toolbar-btn"
+                        title="Modo desplazamiento">Mover</button>
+              </div>
+            </div>
+          </div>
+          <!-- Lienzo interactivo -->
+          <div id="viewportCanvas" class="viewport">
+            <div id="cadGridOverlay" class="absolute inset-0 pointer-events-none cad-grid-bg transition-opacity duration-200"></div>
+
+            <div id="viewportEmpty" class="viewport-empty">
+              <span class="empty-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                  <circle cx="8.5" cy="9.5" r="1.6"/>
+                  <path d="M21 16l-5-5-6 6"/>
+                </svg>
+              </span>
+              <h3>Tu resultado aparecerá aquí</h3>
+              <p>Sube una fotografía para comenzar. También puedes probar con la imagen de ejemplo.</p>
+              <button id="emptySampleBtn" type="button" class="btn-secondary mt-1">Cargar imagen de ejemplo</button>
+            </div>
+
+            <div id="canvasTransformLayer" class="canvas-layer is-hidden">
+              <!-- Comparador antes / después -->
+              <div id="compareModeView" class="compare-stage">
+                <img id="compareAfterImg" class="stage-img sketch-target is-hidden" alt="Resultado generado"
+                     draggable="false" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"/>
+
+                <div id="compareBeforeClip" class="compare-before" style="clip-path: inset(0 50% 0 0);">
+                  <img id="compareBeforeImg" class="stage-img" alt="Imagen original"
+                       draggable="false" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"/>
+                </div>
+
+                <div class="stage-badge left"><span class="dot"></span><span id="beforeBadgeText">ORIGINAL</span></div>
+                <div class="stage-badge right"><span class="dot"></span><span id="afterBadgeText">RESULTADO</span></div>
+
+                <div id="outputPlaceholder" class="output-placeholder">
+                  <strong>El resultado aparecerá aquí</strong>
+                  <span>Configura y pulsa generar</span>
+                </div>
+
+                <div id="compareDivider" class="divider" role="slider" tabindex="0"
+                     aria-label="Comparador antes y después" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
+                     style="left: 50%;">
+                  <div class="divider-line"></div>
+                  <div id="compareHandle" class="divider-handle" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lado a lado / solo resultado -->
+              <div id="splitGridView" class="split-grid is-hidden">
+                <div id="leftCanvasPanel" class="canvas-tile">
+                  <div class="stage-badge left"><span class="dot"></span><span>ORIGINAL</span></div>
+                  <img id="previewInput" alt="Imagen original" draggable="false"
+                       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"/>
+                </div>
+
+                <div class="canvas-tile accent">
+                  <div class="stage-badge left"><span class="dot"></span><span id="splitAfterBadgeText">RESULTADO</span></div>
+                  <div id="splitOutputPlaceholder" class="output-placeholder !static !w-auto !border-0 !bg-transparent">
+                    <strong>Sin resultado todavía</strong>
+                    <span>Pulsa generar para verlo aquí</span>
+                  </div>
+                  <img id="previewOutput" class="sketch-target is-hidden" alt="Resultado generado" draggable="false"
+                       src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"/>
+                </div>
+              </div>
+            </div>
+
+            <div id="processingOverlay" class="processing-overlay is-hidden">
+              <div class="scan-line"></div>
+              <div class="processing-card">
+                <span class="spinner" aria-hidden="true"></span>
+                <strong id="processingText">Procesando tu imagen…</strong>
+              </div>
+              <p id="processingSubtext" class="processing-sub">Esto puede tardar unos segundos.</p>
+            </div>
+
+            <div class="viewport-hint">
+              <span id="viewportHintText">Rueda: zoom · Arrastra: mover · Divisor: 50%</span>
+            </div>
+          </div>
+
+          <div class="result-foot">
+            <div class="min-w-0">
+              <p id="resultName" class="file-name">Sin resultado todavía</p>
+              <p id="resultMeta" class="file-specs">Sube una imagen para comenzar.</p>
+            </div>
+            <span id="statPolylines" class="stat-mono">—</span>
+          </div>
+        </div>
+        <!-- Descargas -->
+        <div class="panel downloads-panel">
+          <div class="result-head">
+            <div>
+              <span class="section-eyebrow">Descargas</span>
+              <h2 id="exportTitle" class="result-title">Archivos generados</h2>
+            </div>
+            <span id="exportHint" class="file-specs">DXF R2010 · SVG · PNG</span>
+          </div>
+
+          <div id="downloadsGrid" class="downloads-grid">
+            <div id="downloadCardDxf" class="download-card is-disabled">
+              <div class="flex items-center gap-2.5">
+                <span class="format-tag amber">DXF</span>
+                <div class="min-w-0">
+                  <h3>Plano AutoCAD</h3>
+                  <p>Polilíneas y capas CAD</p>
+                </div>
+              </div>
+              <button id="downloadDxf" type="button" class="btn-secondary w-full" disabled>
+                Descargar .DXF
+              </button>
+            </div>
+
+            <div id="downloadCardSvg" class="download-card is-disabled">
+              <div class="flex items-center gap-2.5">
+                <span class="format-tag violet">SVG</span>
+                <div class="min-w-0">
+                  <h3>Vector editable</h3>
+                  <p>Trazos escalables W3C</p>
+                </div>
+              </div>
+              <button id="downloadSvg" type="button" class="btn-secondary w-full" disabled>
+                Descargar .SVG
+              </button>
+            </div>
+
+            <div id="downloadCardPng" class="download-card is-disabled">
+              <div class="flex items-center gap-2.5">
+                <span class="format-tag">PNG</span>
+                <div class="min-w-0">
+                  <h3 id="pngCardTitle">Boceto en imagen</h3>
+                  <p id="pngCardDesc">Vista rápida del resultado</p>
+                </div>
+              </div>
+              <button id="downloadPng" type="button" class="btn-secondary w-full" disabled>
+                Descargar .PNG
+              </button>
+            </div>
+          </div>
+
+          <p id="exportNote" class="field-help is-hidden">El modo Anime entrega una única imagen PNG.</p>
+        </div>
+
+        <!-- Información técnica (colapsable) -->
+        <details id="techInfo" class="panel tech-panel">
+          <summary>
+            <span class="flex items-center gap-2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>
+              </svg>
+              Información técnica
+            </span>
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6"/>
+            </svg>
+          </summary>
+          <dl class="tech-grid">
+            <div><dt>Versión</dt><dd id="techVersion">—</dd></div>
+            <div><dt>Modo activo</dt><dd id="techMode">Planos 2D</dd></div>
+            <div><dt>Motor</dt><dd id="techEngine">OpenCV local</dd></div>
+            <div><dt>Space remoto</dt><dd id="techSpace">—</dd></div>
+            <div><dt>Endpoint</dt><dd id="techApi">—</dd></div>
+            <div><dt>Autenticación</dt><dd id="techAuth">—</dd></div>
+            <div><dt>Zoom</dt><dd id="footerZoomStatus">100%</dd></div>
+            <div><dt>Procesamiento</dt><dd id="techStatus">En espera</dd></div>
+          </dl>
+        </details>
+      </section>
     </div>
-    <div class="text-ink-secondary font-medium truncate">
-      Rol Frontend: <span class="text-ink-primary">Saul Huillca Rodriguez</span> · Equipo Baje de C++
+  </main>
+
+  <!-- ============================ FOOTER ============================ -->
+  <footer class="app-footer">
+    <div class="footer-brand">
+      <svg width="17" height="17" viewBox="0 0 32 32" aria-hidden="true"><use href="#proteoMark"></use></svg>
+      <span><strong>PROTEO AI</strong> <span class="sep">·</span> Baje de C++</span>
+    </div>
+    <p class="footer-desc">Del pixel al plano, de la foto a la ilustración. Procesamiento visual para arquitectura y arte digital.</p>
+    <div class="footer-meta">
+      <span id="footerVersion" class="footer-version">—</span>
+      <button id="aboutBtnFooter" type="button" class="link-btn">Acerca de</button>
     </div>
   </footer>
 
-  <!-- Toast Notification Container (Bottom-right, clear of top viewport controls) -->
-  <div id="toastContainer" class="fixed bottom-12 right-5 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+  <!-- ============================ ACERCA DE ============================ -->
+  <dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+    <div class="about-body">
+      <div class="about-head">
+        <div class="about-brand">
+          <span class="brand-tile">
+            <svg class="brand-mark" aria-hidden="true"><use href="#proteoMark"></use></svg>
+          </span>
+          <div>
+            <strong id="aboutTitle">PROTEO AI</strong>
+            <span>Producto de Baje de C++</span>
+          </div>
+        </div>
+        <button id="aboutCloseBtn" type="button" class="icon-btn" aria-label="Cerrar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
 
-  <!-- App Client-Side Script -->
+      <p>PROTEO AI convierte fotografías en dos resultados distintos: bocetos arquitectónicos 2D procesados en tu equipo y ilustraciones de estilo anime generadas en un Space remoto de Hugging Face.</p>
+
+      <dl class="about-grid">
+        <div><dt>Equipo</dt><dd>Baje de C++</dd></div>
+        <div><dt>Enfoque</dt><dd>Procesamiento visual y geometría</dd></div>
+        <div><dt>Modo Planos</dt><dd>OpenCV · SVG · DXF</dd></div>
+        <div><dt>Modo Anime</dt><dd>Gradio · Hugging Face ZeroGPU</dd></div>
+      </dl>
+
+      <p class="about-note">Proyecto académico de la Universidad Continental. Los créditos completos del equipo están en CREDITS.md.</p>
+    </div>
+  </dialog>
+
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none w-[min(340px,calc(100%-2.5rem))]" aria-live="polite"></div>
+
+  <noscript>
+    <p style="padding:16px;text-align:center;color:#F4F2ED;background:#111A28;">
+      PROTEO AI necesita JavaScript para procesar imágenes.
+    </p>
+  </noscript>
+
   <script src="/static/js/app.js"></script>
 </body>
 </html>
+
+
+
+
+
+
+

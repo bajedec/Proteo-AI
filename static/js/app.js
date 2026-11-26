@@ -1,78 +1,142 @@
 /**
- * PROTEO AI - Precision Dark Studio (CAD & Sketch Workstation)
- * Client-Side Controller (Frontend)
- * Autor: Saul Adain Huillca Rodriguez (Desarrollador Frontend)
+ * PROTEO AI — Controlador de interfaz
+ * Equipo Baje de C++ · Universidad Continental
+ *
+ * Conserva el contrato con FastAPI: POST /api/process (multipart),
+ * GET /health y GET /api/download/{filename}.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Upload & Inspector Elements
-  const dropzone = document.getElementById('dropzone');
-  const fileInput = document.getElementById('fileInput');
-  const loadSampleBtn = document.getElementById('loadSampleBtn');
-  const fileNameLabel = document.getElementById('fileNameLabel');
-  const fileSpecsLabel = document.getElementById('fileSpecsLabel');
-  const activeProjectLabel = document.getElementById('activeProjectLabel');
-  const runAiBtn = document.getElementById('runAiBtn');
-  const runBtnText = document.getElementById('runBtnText');
+  const $ = (id) => document.getElementById(id);
 
-  // Sliders & Engine Controls
-  const lineWeightInput = document.getElementById('lineWeightInput');
-  const lineWeightVal = document.getElementById('lineWeightVal');
-  const rdpInput = document.getElementById('rdpInput');
-  const rdpVal = document.getElementById('rdpVal');
-  const toggleBg = document.getElementById('toggleBg');
-  const togglePin = document.getElementById('togglePin');
+  // ---------------------------------------------------------------------------
+  // Referencias del DOM
+  // ---------------------------------------------------------------------------
+  const dropzone = $('dropzone');
+  const dropzoneEmpty = $('dropzoneEmpty');
+  const dropzonePreview = $('dropzonePreview');
+  const uploadPreviewImg = $('uploadPreviewImg');
+  const fileInput = $('fileInput');
+  const loadSampleBtn = $('loadSampleBtn');
+  const emptySampleBtn = $('emptySampleBtn');
+  const removeFileBtn = $('removeFileBtn');
+  const fileNameLabel = $('fileNameLabel');
+  const fileSpecsLabel = $('fileSpecsLabel');
+  const fileError = $('fileError');
+  const activeProjectLabel = $('activeProjectLabel');
+
+  const statusPill = $('statusPill');
+  const statusText = $('statusText');
+  const runAiBtn = $('runAiBtn');
+  const runBtnText = $('runBtnText');
+
+  const lineWeightInput = $('lineWeightInput');
+  const lineWeightVal = $('lineWeightVal');
+  const rdpInput = $('rdpInput');
+  const rdpVal = $('rdpVal');
+  const toggleBg = $('toggleBg');
   const presetBtns = document.querySelectorAll('.style-preset-btn');
 
-  // Viewport & Mode Elements
+  const engineModeBtns = document.querySelectorAll('.engine-mode-btn');
+  const engineModeBadge = $('engineModeBadge');
+  const planosControlsGroup = $('planosControlsGroup');
+  const animeControlsGroup = $('animeControlsGroup');
+  const configHint = $('configHint');
+  const animeProfileBtns = document.querySelectorAll('.anime-profile-btn');
+  const profileHint = $('profileHint');
+  const animeSeedInput = $('animeSeedInput');
+  const animeStepsInput = $('animeStepsInput');
+  const animeStepsVal = $('animeStepsVal');
+  const animeGuidanceInput = $('animeGuidanceInput');
+  const animeGuidanceVal = $('animeGuidanceVal');
+  const animeStrengthInput = $('animeStrengthInput');
+  const animeStrengthVal = $('animeStrengthVal');
+  const animeControlnetInput = $('animeControlnetInput');
+  const animeControlnetVal = $('animeControlnetVal');
+
   const viewBtns = document.querySelectorAll('.view-mode-btn');
-  const viewportCanvas = document.getElementById('viewportCanvas');
-  const canvasTransformLayer = document.getElementById('canvasTransformLayer');
-  const cadGridOverlay = document.getElementById('cadGridOverlay');
-  const processingOverlay = document.getElementById('processingOverlay');
-  const viewportHintText = document.getElementById('viewportHintText');
+  const viewportCanvas = $('viewportCanvas');
+  const viewportEmpty = $('viewportEmpty');
+  const canvasTransformLayer = $('canvasTransformLayer');
+  const cadGridOverlay = $('cadGridOverlay');
+  const processingOverlay = $('processingOverlay');
+  const processingText = $('processingText');
+  const processingSubtext = $('processingSubtext');
+  const viewportHintText = $('viewportHintText');
 
-  // Compare Mode Elements
-  const compareModeView = document.getElementById('compareModeView');
-  const compareBeforeImg = document.getElementById('compareBeforeImg');
-  const compareAfterImg = document.getElementById('compareAfterImg');
-  const compareBeforeClip = document.getElementById('compareBeforeClip');
-  const compareDivider = document.getElementById('compareDivider');
+  const compareModeView = $('compareModeView');
+  const compareBeforeImg = $('compareBeforeImg');
+  const compareAfterImg = $('compareAfterImg');
+  const compareBeforeClip = $('compareBeforeClip');
+  const compareDivider = $('compareDivider');
+  const outputPlaceholder = $('outputPlaceholder');
+  const afterBadgeText = $('afterBadgeText');
 
-  // Side-by-Side / Single Mode Elements
-  const splitGridView = document.getElementById('splitGridView');
-  const leftCanvasPanel = document.getElementById('leftCanvasPanel');
-  const previewInput = document.getElementById('previewInput');
-  const previewOutput = document.getElementById('previewOutput');
+  const splitGridView = $('splitGridView');
+  const leftCanvasPanel = $('leftCanvasPanel');
+  const previewInput = $('previewInput');
+  const previewOutput = $('previewOutput');
+  const splitOutputPlaceholder = $('splitOutputPlaceholder');
+  const splitAfterBadgeText = $('splitAfterBadgeText');
+  const singleViewLabel = $('singleViewLabel');
   const sketchTargets = document.querySelectorAll('.sketch-target');
 
-  // Zoom & Canvas Utility Buttons
-  const zoomOutBtn = document.getElementById('zoomOutBtn');
-  const zoomInBtn = document.getElementById('zoomInBtn');
-  const zoomResetPill = document.getElementById('zoomResetPill');
-  const zoomFitBtn = document.getElementById('zoomFitBtn');
-  const toggleGridBtn = document.getElementById('toggleGridBtn');
-  const toggleInvertBtn = document.getElementById('toggleInvertBtn');
-  const togglePanBtn = document.getElementById('togglePanBtn');
-  const footerZoomStatus = document.getElementById('footerZoomStatus');
+  const zoomOutBtn = $('zoomOutBtn');
+  const zoomInBtn = $('zoomInBtn');
+  const zoomResetPill = $('zoomResetPill');
+  const zoomFitBtn = $('zoomFitBtn');
+  const toggleGridBtn = $('toggleGridBtn');
+  const toggleInvertBtn = $('toggleInvertBtn');
+  const togglePanBtn = $('togglePanBtn');
+  const footerZoomStatus = $('footerZoomStatus');
 
-  // Telemetry HUD & Export Buttons
-  const statLatency = document.getElementById('statLatency');
-  const statPolylines = document.getElementById('statPolylines');
-  const statStatus = document.getElementById('statStatus');
-  const downloadDxf = document.getElementById('downloadDxf');
-  const downloadSvg = document.getElementById('downloadSvg');
-  const downloadPng = document.getElementById('downloadPng');
-  const toastContainer = document.getElementById('toastContainer');
+  const statLatency = $('statLatency');
+  const statPolylines = $('statPolylines');
+  const statStatus = $('statStatus');
+  const resultTitle = $('resultTitle');
+  const resultName = $('resultName');
+  const resultMeta = $('resultMeta');
 
-  // Application State
+  const downloadsGrid = $('downloadsGrid');
+  const downloadCardDxf = $('downloadCardDxf');
+  const downloadCardSvg = $('downloadCardSvg');
+  const downloadCardPng = $('downloadCardPng');
+  const downloadDxf = $('downloadDxf');
+  const downloadSvg = $('downloadSvg');
+  const downloadPng = $('downloadPng');
+  const exportHint = $('exportHint');
+  const exportNote = $('exportNote');
+  const pngCardTitle = $('pngCardTitle');
+  const pngCardDesc = $('pngCardDesc');
+
+  const techMode = $('techMode');
+  const techEngine = $('techEngine');
+  const techSpace = $('techSpace');
+  const techApi = $('techApi');
+  const techAuth = $('techAuth');
+  const techVersion = $('techVersion');
+  const techStatus = $('techStatus');
+  const footerVersion = $('footerVersion');
+
+  const aboutDialog = $('aboutDialog');
+  const aboutBtn = $('aboutBtn');
+  const aboutBtnFooter = $('aboutBtnFooter');
+  const aboutCloseBtn = $('aboutCloseBtn');
+  const toastContainer = $('toastContainer');
+
+  // ---------------------------------------------------------------------------
+  // Estado
+  // ---------------------------------------------------------------------------
   let currentFile = null;
+  let currentPreviewUrl = null;
+  let activeEngineMode = 'planos';
+  let activeAnimeProfile = 'general';
   let activePreset = 'blueprint';
   let isBgIsolated = true;
   let activeViewMode = 'compare';
   let downloadUrls = { dxf: null, svg: null, png: null };
+  let isProcessing = false;
 
-  // Interactive Canvas State (Comparator + Zoom/Pan)
   let splitPercent = 50;
   let isDraggingSplit = false;
   let zoomLevel = 1.0;
@@ -89,107 +153,224 @@ document.addEventListener('DOMContentLoaded', () => {
   const MIN_ZOOM = 0.25;
   const MAX_ZOOM = 4.0;
   const ZOOM_STEP = 0.25;
+  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg'];
+  const TRANSPARENT_PIXEL = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
 
-  // -------------------------------------------------------------------------
-  // 0. Toast Notification System (Zero native alert() popups)
-  // -------------------------------------------------------------------------
+  const MODE_COPY = {
+    planos: {
+      badge: 'Motor local · OpenCV',
+      cta: 'Generar boceto técnico',
+      configHint: 'Ajusta el estilo del trazo y la simplificación.',
+      processing: 'Vectorizando tu imagen en local…',
+      processingSub: 'El procesamiento ocurre en tu equipo y suele tardar unos segundos.',
+      title: 'Boceto técnico',
+      afterBadge: 'BOCETO',
+      exportHint: 'DXF R2010 · SVG · PNG',
+    },
+    anime: {
+      badge: 'Motor remoto · ZeroGPU',
+      cta: 'Generar ilustración anime',
+      configHint: 'Elige el perfil y, si quieres, ajusta los parámetros.',
+      processing: 'Generando tu ilustración en el Space…',
+      processingSub: 'La primera generación puede tardar más mientras el Space se prepara.',
+      title: 'Ilustración anime',
+      afterBadge: 'ILUSTRACIÓN',
+      exportHint: 'PNG · ilustración',
+    },
+  };
+
+  const PROFILE_HINTS = {
+    general: 'Ilustración equilibrada para fotos cotidianas.',
+    portrait: 'Rostros y retratos con rasgos bien definidos.',
+    character: 'Personajes completos, pose y vestuario.',
+    background: 'Paisajes, interiores y escenarios.',
+  };
+  // ---------------------------------------------------------------------------
+  // Utilidades de estado y notificaciones
+  // ---------------------------------------------------------------------------
   function showToast(message, type = 'info') {
     if (!toastContainer) return;
-    const accents = {
-      success: 'border-accent-emerald/50 text-accent-emerald',
-      error: 'border-red-400/50 text-red-400',
-      warning: 'border-accent-amber/50 text-accent-amber',
-      info: 'border-accent-cyan/50 text-accent-cyan',
-    };
-    const dotColors = {
-      success: 'bg-accent-emerald',
-      error: 'bg-red-400',
-      warning: 'bg-accent-amber',
-      info: 'bg-accent-cyan',
-    };
-
     const toast = document.createElement('div');
-    toast.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-studio-surface/95 backdrop-blur border ${accents[type] || accents.info} shadow-[0_12px_28px_rgba(0,0,0,0.6)] text-xs transition-all duration-200 opacity-0 translate-y-1`;
-    toast.innerHTML = `
-      <span class="w-2 h-2 rounded-full flex-shrink-0 ${dotColors[type] || dotColors.info}"></span>
-      <span class="text-ink-primary font-medium leading-snug">${message}</span>
-    `;
+    toast.className = `toast toast--${type}`;
+    const dot = document.createElement('span');
+    dot.className = 'toast-dot';
+    const text = document.createElement('span');
+    text.className = 'toast-text';
+    text.textContent = message;
+    toast.append(dot, text);
     toastContainer.appendChild(toast);
 
-    requestAnimationFrame(() => {
-      toast.classList.remove('opacity-0', 'translate-y-1');
-    });
-
+    requestAnimationFrame(() => toast.classList.add('is-visible'));
     setTimeout(() => {
-      toast.classList.add('opacity-0', 'translate-y-1');
-      setTimeout(() => toast.remove(), 220);
-    }, 3400);
+      toast.classList.remove('is-visible');
+      setTimeout(() => toast.remove(), 240);
+    }, 3600);
   }
 
-  // -------------------------------------------------------------------------
-  // 1. Custom Slider Track Fill & Value Readouts
-  // -------------------------------------------------------------------------
+  const HEADER_STATUS = {
+    active: 'status-pill is-active',
+    busy: 'status-pill is-busy',
+    error: 'status-pill is-error',
+  };
+
+  const RESULT_STATUS = {
+    ready: 'badge badge-ready',
+    busy: 'badge badge-busy',
+    success: 'badge badge-success',
+    error: 'badge badge-error',
+  };
+
+  function setHeaderStatus(state, text) {
+    if (statusPill) statusPill.className = HEADER_STATUS[state] || HEADER_STATUS.active;
+    if (statusText) statusText.textContent = text;
+  }
+
+  function setResultStatus(state, text) {
+    if (!statStatus) return;
+    statStatus.className = RESULT_STATUS[state] || RESULT_STATUS.ready;
+    statStatus.textContent = text;
+  }
+
+  function formatFileSize(bytes) {
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1) return `${mb.toFixed(2)} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Controles deslizantes: relleno de pista y lectura de valores
+  // ---------------------------------------------------------------------------
   function updateSliderTrack(input) {
+    if (!input) return;
     const min = parseFloat(input.min);
     const max = parseFloat(input.max);
     const val = parseFloat(input.value);
-    const pct = ((val - min) / (max - min)) * 100;
-    input.style.setProperty('--slider-pct', `${pct.toFixed(1)}%`);
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    input.style.setProperty('--pct', `${pct.toFixed(1)}%`);
   }
 
-  if (lineWeightInput) {
-    updateSliderTrack(lineWeightInput);
-    lineWeightInput.addEventListener('input', (e) => {
-      updateSliderTrack(e.target);
-      lineWeightVal.textContent = `${parseFloat(e.target.value).toFixed(2)} pt`;
+  function bindRange(input, output, format) {
+    if (!input) return;
+    updateSliderTrack(input);
+    if (!output) return;
+    const sync = () => {
+      updateSliderTrack(input);
+      output.textContent = format(parseFloat(input.value));
+    };
+    input.addEventListener('input', sync);
+    sync();
+  }
+
+  bindRange(lineWeightInput, lineWeightVal, (v) => `${v.toFixed(2)} pt`);
+  bindRange(rdpInput, rdpVal, (v) => `ε ${v.toFixed(2)}`);
+  bindRange(animeStepsInput, animeStepsVal, (v) => String(Math.round(v)));
+  bindRange(animeGuidanceInput, animeGuidanceVal, (v) => v.toFixed(1));
+  bindRange(animeStrengthInput, animeStrengthVal, (v) => v.toFixed(2));
+  bindRange(animeControlnetInput, animeControlnetVal, (v) => v.toFixed(2));
+
+  // ---------------------------------------------------------------------------
+  // Modo de trabajo y perfiles
+  // ---------------------------------------------------------------------------
+  function updateModeControls() {
+    const isAnime = activeEngineMode === 'anime';
+    const copy = MODE_COPY[activeEngineMode] || MODE_COPY.planos;
+
+    planosControlsGroup?.classList.toggle('is-hidden', isAnime);
+    animeControlsGroup?.classList.toggle('is-hidden', !isAnime);
+
+    if (engineModeBadge) engineModeBadge.textContent = copy.badge;
+    if (configHint) configHint.textContent = copy.configHint;
+    if (runBtnText) runBtnText.textContent = copy.cta;
+    if (resultTitle) resultTitle.textContent = copy.title;
+    if (singleViewLabel) singleViewLabel.textContent = isAnime ? 'Solo ilustración' : 'Solo boceto';
+    if (afterBadgeText) afterBadgeText.textContent = copy.afterBadge;
+    if (splitAfterBadgeText) splitAfterBadgeText.textContent = copy.afterBadge;
+    if (exportHint) exportHint.textContent = copy.exportHint;
+    if (exportNote) exportNote.classList.toggle('is-hidden', !isAnime);
+
+    downloadCardDxf?.classList.toggle('is-hidden', isAnime);
+    downloadCardSvg?.classList.toggle('is-hidden', isAnime);
+    downloadsGrid?.classList.toggle('is-single', isAnime);
+
+    if (pngCardTitle) pngCardTitle.textContent = isAnime ? 'Ilustración final' : 'Boceto en imagen';
+    if (pngCardDesc) {
+      pngCardDesc.textContent = isAnime ? 'Imagen PNG en alta calidad' : 'Vista rápida del resultado';
+    }
+    if (techMode) techMode.textContent = isAnime ? 'Anime (remoto)' : 'Planos 2D';
+    if (techEngine) techEngine.textContent = isAnime ? 'Hugging Face ZeroGPU' : 'OpenCV local';
+
+    engineModeBtns.forEach((btn) => {
+      const active = btn.dataset.engineMode === activeEngineMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
     });
   }
 
-  if (rdpInput) {
-    updateSliderTrack(rdpInput);
-    rdpInput.addEventListener('input', (e) => {
-      updateSliderTrack(e.target);
-      rdpVal.textContent = `ε = ${parseFloat(e.target.value).toFixed(2)}`;
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // 2. Topology Preset Selection
-  // -------------------------------------------------------------------------
-  presetBtns.forEach((btn) => {
+  engineModeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      presetBtns.forEach((b) => {
-        b.classList.remove('bg-accent-cyan-soft', 'border-accent-cyan/60', 'text-accent-cyan', 'font-semibold');
-        b.classList.add('bg-studio-elevated', 'border-line-subtle', 'text-ink-secondary', 'font-medium');
-      });
-      btn.classList.add('bg-accent-cyan-soft', 'border-accent-cyan/60', 'text-accent-cyan', 'font-semibold');
-      btn.classList.remove('bg-studio-elevated', 'border-line-subtle', 'text-ink-secondary', 'font-medium');
-      activePreset = btn.getAttribute('data-preset');
+      const nextMode = btn.dataset.engineMode || 'planos';
+      if (nextMode === activeEngineMode) return;
+      activeEngineMode = nextMode;
+      updateModeControls();
+      clearResult();
+      setHeaderStatus('active', 'Activo');
+      showToast(
+        nextMode === 'anime'
+          ? 'Modo Anime activo: la ilustración se genera en un Space remoto.'
+          : 'Modo Planos activo: el boceto se procesa en tu equipo.',
+        'info'
+      );
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 3. Toggle Subject Isolation
-  // -------------------------------------------------------------------------
+  animeProfileBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeAnimeProfile = btn.dataset.animeProfile || 'general';
+      animeProfileBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      if (profileHint) profileHint.textContent = PROFILE_HINTS[activeAnimeProfile] || PROFILE_HINTS.general;
+    });
+  });
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activePreset = btn.dataset.preset || 'blueprint';
+      presetBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Aislar sujeto
+  // ---------------------------------------------------------------------------
   if (toggleBg) {
     toggleBg.addEventListener('click', () => {
       isBgIsolated = !isBgIsolated;
       toggleBg.setAttribute('aria-checked', String(isBgIsolated));
-      if (isBgIsolated) {
-        toggleBg.classList.replace('bg-studio-hover', 'bg-accent-cyan');
-        togglePin.classList.replace('translate-x-0', 'translate-x-4');
-        togglePin.classList.replace('bg-ink-secondary', 'bg-accent-cyan-fg');
-      } else {
-        toggleBg.classList.replace('bg-accent-cyan', 'bg-studio-hover');
-        togglePin.classList.replace('translate-x-4', 'translate-x-0');
-        togglePin.classList.replace('bg-accent-cyan-fg', 'bg-ink-secondary');
-      }
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 4. Interactive Before/After Split-Curtain Comparator
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Comparador antes / después
+  // ---------------------------------------------------------------------------
+  function updateHintText() {
+    if (!viewportHintText) return;
+    if (activeViewMode === 'compare') {
+      viewportHintText.textContent =
+        `Divisor: ${Math.round(splitPercent)}% · Rueda: zoom · Arrastrar: mover`;
+    } else {
+      viewportHintText.textContent =
+        `Zoom ${Math.round(zoomLevel * 100)}% · Rueda: zoom · Arrastrar: mover`;
+    }
+  }
+
   function setSplitPosition(percent) {
     splitPercent = Math.max(2, Math.min(98, percent));
     if (compareBeforeClip) {
@@ -206,8 +387,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!compareModeView) return;
     const rect = compareModeView.getBoundingClientRect();
     if (rect.width <= 0) return;
-    const pct = ((clientX - rect.left) / rect.width) * 100;
-    setSplitPosition(pct);
+    setSplitPosition(((clientX - rect.left) / rect.width) * 100);
   }
 
   if (compareDivider && compareModeView) {
@@ -233,14 +413,12 @@ document.addEventListener('DOMContentLoaded', () => {
     compareDivider.addEventListener('pointerup', endSplitDrag);
     compareDivider.addEventListener('pointercancel', endSplitDrag);
 
-    // Click anywhere on the stage (when not panning) to jump split curtain
     compareModeView.addEventListener('click', (e) => {
       if (isPanMode || isSpacePressed || isPanning) return;
       if (e.target.closest('#compareDivider')) return;
       updateSplitFromClientX(e.clientX);
     });
 
-    // Keyboard accessibility on split handle
     compareDivider.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
@@ -252,16 +430,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 5. Zoom & Pan Engine (Wheel, Buttons, Drag, Keyboard)
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Zoom y desplazamiento del lienzo
+  // ---------------------------------------------------------------------------
   function applyCanvasTransform() {
     if (canvasTransformLayer) {
       canvasTransformLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
     }
     const pctText = `${Math.round(zoomLevel * 100)}%`;
     if (zoomResetPill) zoomResetPill.textContent = pctText;
-    if (footerZoomStatus) footerZoomStatus.textContent = `ZOOM: ${pctText}`;
+    if (footerZoomStatus) footerZoomStatus.textContent = pctText;
     updateViewportCursor();
     updateHintText();
   }
@@ -293,40 +471,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function updateHintText() {
-    if (!viewportHintText) return;
-    if (activeViewMode === 'compare') {
-      viewportHintText.textContent = `Rueda: Zoom · Arrastrar: Pan · Divisor: ${Math.round(splitPercent)}%`;
-    } else {
-      viewportHintText.textContent = `Rueda: Zoom (${Math.round(zoomLevel * 100)}%) · Arrastrar: Pan · Doble clic: Ajustar`;
-    }
-  }
-
-  if (zoomInBtn) zoomInBtn.addEventListener('click', () => setZoom(zoomLevel + ZOOM_STEP));
-  if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setZoom(zoomLevel - ZOOM_STEP));
-  if (zoomResetPill) zoomResetPill.addEventListener('click', resetView);
-  if (zoomFitBtn) zoomFitBtn.addEventListener('click', resetView);
+  zoomInBtn?.addEventListener('click', () => setZoom(zoomLevel + ZOOM_STEP));
+  zoomOutBtn?.addEventListener('click', () => setZoom(zoomLevel - ZOOM_STEP));
+  zoomResetPill?.addEventListener('click', resetView);
+  zoomFitBtn?.addEventListener('click', resetView);
 
   if (viewportCanvas) {
-    // Wheel Zoom
     viewportCanvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.15 : -0.15;
-      setZoom(zoomLevel + delta);
+      setZoom(zoomLevel + (e.deltaY < 0 ? 0.15 : -0.15));
     }, { passive: false });
 
-    // Double-click to reset zoom/pan
     viewportCanvas.addEventListener('dblclick', (e) => {
       if (e.target.closest('#compareDivider')) return;
       resetView();
     });
 
-    // Pointer Drag to Pan
     viewportCanvas.addEventListener('pointerdown', (e) => {
       if (e.target.closest('#compareDivider')) return;
       const canPan = isPanMode || isSpacePressed || e.button === 1 || zoomLevel > 1.0;
       if (!canPan) return;
-
       isPanning = true;
       panStartX = e.clientX - panX;
       panStartY = e.clientY - panY;
@@ -353,25 +517,20 @@ document.addEventListener('DOMContentLoaded', () => {
     viewportCanvas.addEventListener('pointercancel', endPan);
   }
 
-  // -------------------------------------------------------------------------
-  // 6. Canvas Utility Toggles (Grid, Invert Sketch, Pan Mode)
-  // -------------------------------------------------------------------------
-  function setToggleStyle(btn, active) {
+  // ---------------------------------------------------------------------------
+  // Alternancias del lienzo: grilla, inversión y modo mover
+  // ---------------------------------------------------------------------------
+  function setToggleActive(btn, active) {
+    if (!btn) return;
+    btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
-    if (active) {
-      btn.classList.add('bg-accent-cyan-soft', 'border-accent-cyan/40', 'text-accent-cyan');
-      btn.classList.remove('border-transparent', 'text-ink-secondary');
-    } else {
-      btn.classList.remove('bg-accent-cyan-soft', 'border-accent-cyan/40', 'text-accent-cyan');
-      btn.classList.add('border-transparent', 'text-ink-secondary');
-    }
   }
 
   if (toggleGridBtn && cadGridOverlay) {
     toggleGridBtn.addEventListener('click', () => {
       isGridVisible = !isGridVisible;
-      cadGridOverlay.classList.toggle('opacity-0', !isGridVisible);
-      setToggleStyle(toggleGridBtn, isGridVisible);
+      cadGridOverlay.style.opacity = isGridVisible ? '1' : '0';
+      setToggleActive(toggleGridBtn, isGridVisible);
     });
   }
 
@@ -379,52 +538,47 @@ document.addEventListener('DOMContentLoaded', () => {
     toggleInvertBtn.addEventListener('click', () => {
       isSketchInverted = !isSketchInverted;
       sketchTargets.forEach((img) => img.classList.toggle('sketch-inverted', isSketchInverted));
-      setToggleStyle(toggleInvertBtn, isSketchInverted);
+      setToggleActive(toggleInvertBtn, isSketchInverted);
     });
   }
 
   if (togglePanBtn) {
     togglePanBtn.addEventListener('click', () => {
       isPanMode = !isPanMode;
-      setToggleStyle(togglePanBtn, isPanMode);
+      setToggleActive(togglePanBtn, isPanMode);
       updateViewportCursor();
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 7. Viewport Mode Switcher (Compare | Side-by-Side | Single Sketch)
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Selector de vista: comparar, lado a lado o resultado único
+  // ---------------------------------------------------------------------------
   viewBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      activeViewMode = btn.dataset.mode || 'compare';
       viewBtns.forEach((b) => {
-        b.classList.remove('bg-studio-hover', 'border-line-strong', 'text-ink-primary', 'font-semibold');
-        b.classList.add('border-transparent', 'text-ink-secondary', 'font-medium');
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
       });
-      btn.classList.add('bg-studio-hover', 'border-line-strong', 'text-ink-primary', 'font-semibold');
-      btn.classList.remove('border-transparent', 'text-ink-secondary', 'font-medium');
 
-      activeViewMode = btn.getAttribute('data-mode');
       if (activeViewMode === 'compare') {
-        compareModeView.classList.remove('hidden');
-        splitGridView.classList.add('hidden');
-      } else if (activeViewMode === 'side') {
-        compareModeView.classList.add('hidden');
-        splitGridView.classList.remove('hidden');
-        splitGridView.classList.add('md:grid-cols-2');
-        leftCanvasPanel.classList.remove('hidden');
+        compareModeView?.classList.remove('is-hidden');
+        splitGridView?.classList.add('is-hidden');
       } else {
-        compareModeView.classList.add('hidden');
-        splitGridView.classList.remove('hidden');
-        splitGridView.classList.remove('md:grid-cols-2');
-        leftCanvasPanel.classList.add('hidden');
+        compareModeView?.classList.add('is-hidden');
+        splitGridView?.classList.remove('is-hidden');
+        const isSingle = activeViewMode === 'single';
+        splitGridView?.classList.toggle('is-single', isSingle);
+        leftCanvasPanel?.classList.toggle('is-hidden', isSingle);
       }
       resetView();
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 8. File Selection, Drag-and-Drop & Sample Loader
-  // -------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Imágenes de entrada y salida
+  // ---------------------------------------------------------------------------
   function updateInputImages(srcUrl) {
     if (previewInput) previewInput.src = srcUrl;
     if (compareBeforeImg) compareBeforeImg.src = srcUrl;
@@ -435,103 +589,256 @@ document.addEventListener('DOMContentLoaded', () => {
     if (compareAfterImg) compareAfterImg.src = srcUrl;
   }
 
-  function setActiveProjectName(filename) {
-    if (!activeProjectLabel) return;
-    const base = filename.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').toUpperCase();
-    activeProjectLabel.textContent = `${base || 'PROTEO_PROYECTO'}.DWG`;
+  function syncViewportVisibility() {
+    const hasFile = Boolean(currentFile);
+    viewportEmpty?.classList.toggle('is-hidden', hasFile);
+    canvasTransformLayer?.classList.toggle('is-hidden', !hasFile);
   }
 
+  function setTechStatus(text) {
+    if (techStatus) techStatus.textContent = text;
+  }
+
+  function setFileError(message) {
+    if (!fileError) return;
+    fileError.textContent = message;
+    fileError.classList.remove('is-hidden');
+    dropzone?.classList.add('is-invalid');
+  }
+
+  function clearFileError() {
+    if (fileError) {
+      fileError.textContent = '';
+      fileError.classList.add('is-hidden');
+    }
+    dropzone?.classList.remove('is-invalid');
+  }
+
+  function setActiveProjectName(filename) {
+    if (activeProjectLabel) activeProjectLabel.textContent = filename || 'Sin archivo';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Limpieza de resultados y descargas
+  // ---------------------------------------------------------------------------
+  function clearResult() {
+    downloadUrls = { dxf: null, svg: null, png: null };
+
+    [
+      [downloadDxf, downloadCardDxf],
+      [downloadSvg, downloadCardSvg],
+      [downloadPng, downloadCardPng],
+    ].forEach(([button, card]) => {
+      if (button) button.disabled = true;
+      card?.classList.add('is-disabled');
+    });
+
+    if (compareAfterImg) {
+      compareAfterImg.src = TRANSPARENT_PIXEL;
+      compareAfterImg.classList.add('is-hidden');
+    }
+    if (previewOutput) {
+      previewOutput.src = TRANSPARENT_PIXEL;
+      previewOutput.classList.add('is-hidden');
+    }
+    outputPlaceholder?.classList.remove('is-hidden');
+    splitOutputPlaceholder?.classList.remove('is-hidden');
+
+    if (statLatency) statLatency.textContent = '— s';
+    if (statPolylines) {
+      statPolylines.textContent = '—';
+      statPolylines.removeAttribute('title');
+    }
+    if (resultTitle) resultTitle.textContent = MODE_COPY[activeEngineMode].title;
+    if (resultName) resultName.textContent = currentFile ? currentFile.name : 'Sin resultado todavía';
+    if (resultMeta) {
+      resultMeta.textContent = currentFile
+        ? `${formatFileSize(currentFile.size)} · Lista para procesar`
+        : 'Sube una imagen para comenzar.';
+    }
+
+    setResultStatus('ready', currentFile ? 'Imagen lista' : 'Listo');
+    setTechStatus('En espera');
+    if (!currentFile) setHeaderStatus('active', 'Activo');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Selección, validación y vista previa de archivos
+  // ---------------------------------------------------------------------------
   function handleFileSelected(file) {
-    const allowed = ['.png', '.jpg', '.jpeg'];
-    const ext = '.' + file.name.split('.').pop().toLowerCase();
-    if (!allowed.includes(ext)) {
+    const extension = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
+
+    if (!ALLOWED_EXTENSIONS.includes(extension)) {
+      setFileError('Formato no compatible. Usa una imagen PNG, JPG o JPEG.');
       showToast('Formato no válido. Usa archivos .PNG, .JPG o .JPEG.', 'error');
       return;
     }
+    if (file.size === 0) {
+      setFileError('El archivo está vacío. Elige otra imagen.');
+      showToast('El archivo está vacío.', 'error');
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setFileError('La imagen supera el máximo de 10 MB. Reduce su tamaño e inténtalo de nuevo.');
+      showToast('La imagen supera el máximo de 10 MB.', 'error');
+      return;
+    }
 
+    clearFileError();
     currentFile = file;
-    fileNameLabel.textContent = file.name;
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-    fileSpecsLabel.textContent = `${sizeMb} MB · Formato ${ext.toUpperCase()}`;
+
+    if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+    currentPreviewUrl = URL.createObjectURL(file);
+
+    if (uploadPreviewImg) uploadPreviewImg.src = currentPreviewUrl;
+    updateInputImages(currentPreviewUrl);
+
+    if (fileNameLabel) fileNameLabel.textContent = file.name;
+    if (fileSpecsLabel) {
+      fileSpecsLabel.textContent = `${extension.toUpperCase()} · ${formatFileSize(file.size)}`;
+    }
     setActiveProjectName(file.name);
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      updateInputImages(event.target.result);
-    };
-    reader.readAsDataURL(file);
+    dropzoneEmpty?.classList.add('is-hidden');
+    dropzonePreview?.classList.remove('is-hidden');
 
-    statStatus.textContent = 'FOTO CARGADA';
-    statStatus.className = 'text-accent-cyan font-bold uppercase';
-    showToast(`Imagen "${file.name}" lista para vectorizar.`, 'info');
+    clearResult();
+    syncViewportVisibility();
+    setHeaderStatus('active', 'Activo');
+    showToast(`Imagen lista: ${file.name}`, 'success');
+  }
+
+  function removeSelectedFile() {
+    currentFile = null;
+    if (currentPreviewUrl) {
+      URL.revokeObjectURL(currentPreviewUrl);
+      currentPreviewUrl = null;
+    }
+    if (fileInput) fileInput.value = '';
+    if (uploadPreviewImg) uploadPreviewImg.removeAttribute('src');
+    if (fileNameLabel) fileNameLabel.textContent = 'imagen.png';
+    if (fileSpecsLabel) fileSpecsLabel.textContent = 'PNG · 0.0 MB';
+
+    dropzonePreview?.classList.add('is-hidden');
+    dropzoneEmpty?.classList.remove('is-hidden');
+    setActiveProjectName('Sin archivo');
+    updateInputImages(TRANSPARENT_PIXEL);
+
+    clearFileError();
+    clearResult();
+    syncViewportVisibility();
+    showToast('Imagen quitada. Puedes elegir otra.', 'info');
   }
 
   if (dropzone && fileInput) {
     dropzone.addEventListener('click', (e) => {
-      if (e.target.closest('#loadSampleBtn')) return;
+      if (e.target.closest('button')) return;
       fileInput.click();
+    });
+
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.target !== dropzone) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
     });
 
     ['dragenter', 'dragover'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
         e.preventDefault();
-        dropzone.classList.add('border-accent-cyan', 'bg-studio-elevated');
+        dropzone.classList.add('is-dragover');
       });
     });
 
     ['dragleave', 'drop'].forEach((eventName) => {
       dropzone.addEventListener(eventName, (e) => {
         e.preventDefault();
-        dropzone.classList.remove('border-accent-cyan', 'bg-studio-elevated');
+        dropzone.classList.remove('is-dragover');
       });
     });
 
     dropzone.addEventListener('drop', (e) => {
-      const files = e.dataTransfer.files;
-      if (files.length > 0) handleFileSelected(files[0]);
+      const files = e.dataTransfer?.files;
+      if (files && files.length > 0) handleFileSelected(files[0]);
     });
 
     fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) handleFileSelected(e.target.files[0]);
+      if (e.target.files && e.target.files.length > 0) handleFileSelected(e.target.files[0]);
     });
   }
 
-  if (loadSampleBtn) {
-    loadSampleBtn.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      try {
-        const res = await fetch('/static/img/sample_input.jpg');
-        const blob = await res.blob();
-        const sampleFile = new File([blob], 'proteo_auto_estudio.jpg', { type: 'image/jpeg' });
-        handleFileSelected(sampleFile);
-      } catch (err) {
-        console.error(err);
-        showToast('No se pudo cargar la imagen de ejemplo.', 'error');
-      }
-    });
+  removeFileBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    removeSelectedFile();
+  });
+
+  async function loadSampleImage() {
+    try {
+      const response = await fetch('/static/img/sample_input.jpg');
+      if (!response.ok) throw new Error('Imagen de ejemplo no disponible.');
+      const blob = await response.blob();
+      const sampleFile = new File([blob], 'proteo_ejemplo.jpg', { type: blob.type || 'image/jpeg' });
+      handleFileSelected(sampleFile);
+    } catch (err) {
+      console.error(err);
+      showToast('No se pudo cargar la imagen de ejemplo.', 'error');
+    }
   }
 
-  // -------------------------------------------------------------------------
-  // 9. Run AI Processing Request
-  // -------------------------------------------------------------------------
+  loadSampleBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    loadSampleImage();
+  });
+  emptySampleBtn?.addEventListener('click', loadSampleImage);
+
+  // ---------------------------------------------------------------------------
+  // Procesamiento contra FastAPI
+  // ---------------------------------------------------------------------------
   async function executeAiProcessing() {
+    if (isProcessing) return;
+
     if (!currentFile) {
-      showToast('Selecciona una imagen o haz clic en "Usar ejemplo" primero.', 'warning');
+      setFileError('Selecciona una imagen para continuar.');
+      showToast('Selecciona una imagen antes de generar.', 'warning');
+      dropzone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
-    runAiBtn.disabled = true;
-    runBtnText.textContent = 'Procesando en CPU...';
-    statStatus.textContent = 'PROCESANDO';
-    statStatus.className = 'text-accent-amber font-bold uppercase';
-    if (processingOverlay) processingOverlay.classList.remove('hidden');
+    const isAnime = activeEngineMode === 'anime';
+    const copy = MODE_COPY[activeEngineMode];
+    isProcessing = true;
+
+    clearFileError();
+    if (runAiBtn) runAiBtn.disabled = true;
+    if (runBtnText) runBtnText.textContent = isAnime ? 'Generando ilustración…' : 'Procesando imagen…';
+    setHeaderStatus('busy', 'Procesando');
+    setResultStatus('busy', 'Procesando');
+    setTechStatus('Procesando');
+    if (processingText) processingText.textContent = copy.processing;
+    if (processingSubtext) processingSubtext.textContent = copy.processingSub;
+    processingOverlay?.classList.remove('is-hidden');
+    viewportEmpty?.classList.add('is-hidden');
+    canvasTransformLayer?.classList.remove('is-hidden');
+    if (resultTitle) resultTitle.textContent = copy.title;
 
     const formData = new FormData();
     formData.append('file', currentFile);
+    formData.append('mode', activeEngineMode);
     formData.append('preset', activePreset);
-    formData.append('line_weight', lineWeightInput.value);
-    formData.append('rdp_tolerance', rdpInput.value);
-    formData.append('isolate_bg', isBgIsolated);
+    formData.append('line_weight', lineWeightInput?.value ?? '1.5');
+    formData.append('rdp_tolerance', rdpInput?.value ?? '1.2');
+    formData.append('isolate_bg', String(isBgIsolated));
+    formData.append('anime_profile', activeAnimeProfile);
+
+    if (isAnime) {
+      const seed = animeSeedInput?.value.trim();
+      if (seed) formData.append('seed', seed);
+      formData.append('steps', animeStepsInput?.value ?? '35');
+      formData.append('guidance_scale', animeGuidanceInput?.value ?? '7');
+      formData.append('strength', animeStrengthInput?.value ?? '0.75');
+      formData.append('controlnet_scale', animeControlnetInput?.value ?? '0.65');
+    }
 
     try {
       const response = await fetch('/api/process', {
@@ -540,65 +847,161 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Error al procesar la imagen.');
+        let detail = `No se pudo procesar la imagen (HTTP ${response.status}).`;
+        try {
+          const errorData = await response.json();
+          if (typeof errorData.detail === 'string') {
+            detail = errorData.detail;
+          } else if (Array.isArray(errorData.detail)) {
+            detail = 'Revisa los parámetros de configuración e inténtalo de nuevo.';
+          }
+        } catch {
+          /* respuesta sin cuerpo JSON */
+        }
+        throw new Error(detail);
       }
 
       const result = await response.json();
+      const latency = Number(result.latency);
+      const latencyText = Number.isFinite(latency) ? `${latency.toFixed(2)} s` : '— s';
 
       updateOutputImages(result.sketch_url);
-      statLatency.textContent = `${result.latency}s LATENCIA`;
-      statPolylines.textContent = `${Number(result.polylines).toLocaleString('es-PE')} POLILÍNEAS CAD`;
-      statStatus.textContent = 'COMPLETADO';
-      statStatus.className = 'text-accent-emerald font-bold uppercase';
+      compareAfterImg?.classList.remove('is-hidden');
+      previewOutput?.classList.remove('is-hidden');
+      outputPlaceholder?.classList.add('is-hidden');
+      splitOutputPlaceholder?.classList.add('is-hidden');
 
-      downloadUrls.dxf = result.dxf_url;
-      downloadUrls.svg = result.svg_url;
-      downloadUrls.png = result.png_url;
+      if (statLatency) statLatency.textContent = latencyText;
+      if (statPolylines) {
+        if (result.mode === 'anime') {
+          const profile = (result.profile || activeAnimeProfile || 'general').toString();
+          statPolylines.textContent = `Perfil ${profile}`;
+          statPolylines.title = `Semilla ${result.seed ?? 'aleatoria'}`;
+        } else {
+          const polylines = Number(result.polylines) || 0;
+          statPolylines.textContent = `${polylines.toLocaleString('es-PE')} polilíneas`;
+          statPolylines.title = 'Polilíneas vectoriales generadas';
+        }
+      }
 
-      document.querySelectorAll('.export-btn').forEach((btn) => {
-        btn.classList.add('border-accent-cyan/50');
-      });
+      const generatedName = decodeURIComponent((result.sketch_url || '').split('/').pop() || '');
+      if (resultName) resultName.textContent = generatedName || currentFile.name;
+      if (resultMeta) {
+        resultMeta.textContent = `Desde ${currentFile.name} · ${latencyText}`;
+      }
 
-      showToast(`Boceto CAD generado (${result.polylines} polilíneas en ${result.latency}s).`, 'success');
+      downloadUrls = {
+        dxf: result.dxf_url || null,
+        svg: result.svg_url || null,
+        png: result.png_url || result.sketch_url || null,
+      };
+
+      const applyDownload = (button, card, url) => {
+        if (button) button.disabled = !url;
+        card?.classList.toggle('is-disabled', !url);
+      };
+      applyDownload(downloadDxf, downloadCardDxf, downloadUrls.dxf);
+      applyDownload(downloadSvg, downloadCardSvg, downloadUrls.svg);
+      applyDownload(downloadPng, downloadCardPng, downloadUrls.png);
+
+      setHeaderStatus('active', 'Activo');
+      setResultStatus('success', 'Completado');
+      setTechStatus('Completado');
+
+      showToast(
+        result.mode === 'anime'
+          ? `Ilustración generada en ${latencyText}.`
+          : `Boceto generado: ${Number(result.polylines) || 0} polilíneas en ${latencyText}.`,
+        'success'
+      );
     } catch (err) {
       console.error(err);
-      statStatus.textContent = 'ERROR';
-      statStatus.className = 'text-red-400 font-bold uppercase';
-      showToast(err.message || 'Error al procesar la imagen.', 'error');
+      setHeaderStatus('error', 'Error');
+      setResultStatus('error', 'Error');
+      setTechStatus('Error');
+      showToast(err.message || 'No se pudo procesar la imagen.', 'error');
     } finally {
-      runAiBtn.disabled = false;
-      runBtnText.textContent = 'Generar Boceto Técnico';
-      if (processingOverlay) processingOverlay.classList.add('hidden');
+      isProcessing = false;
+      if (runAiBtn) runAiBtn.disabled = false;
+      if (runBtnText) runBtnText.textContent = MODE_COPY[activeEngineMode].cta;
+      processingOverlay?.classList.add('is-hidden');
     }
   }
 
-  if (runAiBtn) {
-    runAiBtn.addEventListener('click', executeAiProcessing);
+  runAiBtn?.addEventListener('click', executeAiProcessing);
+
+  // ---------------------------------------------------------------------------
+  // Descargas
+  // ---------------------------------------------------------------------------
+  function handleDownload(key, label) {
+    const url = downloadUrls[key];
+    if (!url) {
+      showToast(`Primero genera el resultado para descargar ${label}.`, 'warning');
+      return;
+    }
+    window.location.href = url;
+    showToast(`Descargando ${label}…`, 'info');
   }
 
-  // -------------------------------------------------------------------------
-  // 10. Download Handlers & Keyboard Shortcuts
-  // -------------------------------------------------------------------------
-  function handleDownload(formatKey, label) {
-    if (downloadUrls[formatKey]) {
-      window.location.href = downloadUrls[formatKey];
-      showToast(`Descargando archivo ${label}...`, 'info');
-    } else {
-      showToast(`Primero genera el boceto técnico para descargar ${label}.`, 'warning');
+  downloadDxf?.addEventListener('click', () => handleDownload('dxf', '.DXF'));
+  downloadSvg?.addEventListener('click', () => handleDownload('svg', '.SVG'));
+  downloadPng?.addEventListener('click', () => handleDownload('png', '.PNG'));
+
+  // ---------------------------------------------------------------------------
+  // Información real del servicio (/health)
+  // ---------------------------------------------------------------------------
+  async function loadServiceInfo() {
+    try {
+      const response = await fetch('/health', { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Estado no disponible.');
+      const data = await response.json();
+
+      const version = data.version ? `v${data.version}` : '—';
+      if (techVersion) techVersion.textContent = version;
+      if (footerVersion) footerVersion.textContent = version;
+      if (techSpace) techSpace.textContent = data.anime_space_id || 'No configurado';
+      if (techApi) techApi.textContent = data.anime_api_name || '—';
+      if (techAuth) {
+        techAuth.textContent = data.anime_auth_mode === 'public' ? 'Pública' : 'Token HF';
+      }
+    } catch (err) {
+      console.warn('No se pudo leer /health:', err);
+      if (techVersion) techVersion.textContent = '—';
+      if (footerVersion) footerVersion.textContent = '—';
     }
   }
 
-  if (downloadDxf) downloadDxf.addEventListener('click', () => handleDownload('dxf', '.DXF'));
-  if (downloadSvg) downloadSvg.addEventListener('click', () => handleDownload('svg', '.SVG'));
-  if (downloadPng) downloadPng.addEventListener('click', () => handleDownload('png', '.PNG'));
+  // ---------------------------------------------------------------------------
+  // Acerca de
+  // ---------------------------------------------------------------------------
+  function openAbout() {
+    if (aboutDialog && typeof aboutDialog.showModal === 'function') aboutDialog.showModal();
+  }
 
-  // Keyboard shortcuts: Ctrl+Enter to Run AI, Space to temporary Pan, 0 to reset view
+  aboutBtn?.addEventListener('click', openAbout);
+  aboutBtnFooter?.addEventListener('click', openAbout);
+  aboutCloseBtn?.addEventListener('click', () => aboutDialog?.close());
+  aboutDialog?.addEventListener('click', (e) => {
+    if (e.target === aboutDialog) aboutDialog.close();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Atajos de teclado
+  // ---------------------------------------------------------------------------
+  function isTypingTarget(element) {
+    if (!element) return false;
+    const tag = element.tagName?.toLowerCase();
+    return ['input', 'textarea', 'select'].includes(tag) || element.isContentEditable;
+  }
+
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
-      if (!runAiBtn.disabled) executeAiProcessing();
-    } else if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON' && document.activeElement.tagName !== 'INPUT') {
+      if (!isProcessing) executeAiProcessing();
+      return;
+    }
+    if (e.code === 'Space' && !isTypingTarget(document.activeElement) &&
+        document.activeElement?.tagName !== 'BUTTON') {
       isSpacePressed = true;
       updateViewportCursor();
     }
@@ -610,4 +1013,16 @@ document.addEventListener('DOMContentLoaded', () => {
       updateViewportCursor();
     }
   });
+
+  // ---------------------------------------------------------------------------
+  // Inicialización
+  // ---------------------------------------------------------------------------
+  clearResult();
+  updateModeControls();
+  syncViewportVisibility();
+  setHeaderStatus('active', 'Activo');
+  setSplitPosition(50);
+  applyCanvasTransform();
+  loadServiceInfo();
 });
+

@@ -1,8 +1,13 @@
 import unittest
 
 from src.validadores import (
+    validar_archivo_imagen,
     validar_extension,
+    validar_grosor_linea,
+    validar_modo_procesamiento,
+    validar_perfil_anime,
     validar_prompt,
+    validar_seed,
     validar_tamano_archivo,
     validar_tolerancia_rdp,
     EXTENSIONES_PERMITIDAS,
@@ -137,6 +142,47 @@ class TestValidarToleranciaRdp(unittest.TestCase):
         for valor in (0, 0.05, 50, -1):
             with self.assertRaises(ValueError):
                 validar_tolerancia_rdp(valor)
+
+
+class TestValidadoresIntegracion(unittest.TestCase):
+    """Pruebas para validadores de modo, grosor, perfil anime, seed y archivo."""
+
+    def test_grosor_linea_valido_e_invalido(self):
+        self.assertEqual(validar_grosor_linea(1.5), 1.5)
+        for invalido in (0, 0.1, 15.0, "1.5", True):
+            with self.assertRaises(ValueError):
+                validar_grosor_linea(invalido)
+
+    def test_modo_procesamiento_valido_e_invalido(self):
+        self.assertEqual(validar_modo_procesamiento("PLANOS"), "planos")
+        self.assertEqual(validar_modo_procesamiento(" anime "), "anime")
+        for invalido in ("3d", "", 123):
+            with self.assertRaises(ValueError):
+                validar_modo_procesamiento(invalido)
+
+    def test_perfil_anime_valido_e_invalido(self):
+        self.assertEqual(validar_perfil_anime("Portrait"), "portrait")
+        self.assertEqual(validar_perfil_anime("general"), "general")
+        for invalido in ("mecha", "", None):
+            with self.assertRaises(ValueError):
+                validar_perfil_anime(invalido)
+
+    def test_seed_valido_e_invalido(self):
+        self.assertEqual(validar_seed(None), -1)
+        self.assertEqual(validar_seed(""), -1)
+        self.assertEqual(validar_seed(42), 42)
+        for invalido in (-2, 2**32, "42", True):
+            with self.assertRaises(ValueError):
+                validar_seed(invalido)
+
+    def test_validar_archivo_imagen(self):
+        self.assertEqual(validar_archivo_imagen("foto.png", b"123"), "foto.png")
+        with self.assertRaises(ValueError):
+            validar_archivo_imagen("foto.pdf", b"123")
+        with self.assertRaises(ValueError):
+            validar_archivo_imagen("foto.png", b"")
+        with self.assertRaises(ValueError):
+            validar_archivo_imagen("foto.png", "no-bytes")
 
 
 if __name__ == "__main__":

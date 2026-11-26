@@ -1,0 +1,16 @@
+services:
+  proteo-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: proteo-ai-web
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      HF_SPACE_ID: "${HF_SPACE_ID:-per58t/proteo-anime-api}"
+      HF_API_NAME: "${HF_API_NAME:-/generar_anime}"
+      HF_TIMEOUT_SECONDS: "${HF_TIMEOUT_SECONDS:-300}"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    volumes:
+      - ./outputs:/app/outputs
+    restart: unless-stopped
