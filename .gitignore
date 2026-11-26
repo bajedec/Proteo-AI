@@ -35,9 +35,12 @@ temp/
 outputs/*
 !outputs/.gitkeep
 
-# Documentos y presentaciones locales
-docs/
+# Documentos y presentaciones locales (se versionan los Markdown tecnicos en docs/)
+docs/*.pptx
+docs/*.docx
+docs/*.pdf
 *.pptx
+*.pdf
 
 # IDEs y sistemas operativos
 .vscode/
