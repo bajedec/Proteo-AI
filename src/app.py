@@ -48,7 +48,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 OUTPUTS_DIR = os.path.join(BASE_DIR, "outputs")
-ANIME_PYTHON = os.path.join(BASE_DIR, ".venv_anime", "Scripts", "python.exe")
+ANIME_PYTHON = os.getenv("ANIME_PYTHON", os.path.join(BASE_DIR, ".venv_anime", "Scripts", "python.exe"))
 
 # Archivos subidos y parametros por defecto
 JOB_ID_LENGTH = 8
@@ -319,7 +319,7 @@ async def process_image(
         seed_valido = None if seed is None else validar_seed(seed)
 
         servicio_inyectado = getattr(app.state, "anime_service", None)
-        if servicio_inyectado is not None or not os.path.isfile(ANIME_PYTHON):
+        if servicio_inyectado is not None:
             servicio_anime = servicio_inyectado or AnimeService()
             resultado_anime = await asyncio.to_thread(
                 servicio_anime.procesar_anime,

@@ -58,7 +58,7 @@ Thumbs.db
 /pyvenv.cfg
 
 # Checkpoints y caché de modelos locales
-/src/proteo/planos/checkpoints/*/model.safetensors
+
 /src/proteo/planos/checkpoints/*/.cache/
 
 # Copias de respaldo locales

@@ -19,12 +19,7 @@ opencv-python-headless>=4.8.0
 ezdxf>=1.1.0
 transformers>=4.40.0
 safetensors>=0.4.0
-huggingface-hub>=0.24.0
-
-# --- Cliente Remoto Hugging Face ZeroGPU (Modo Anime) ---
-# API verificada contra gradio_client 2.7.2 (Client token/verbose/httpx_kwargs,
-# handle_file y predict con kwargs).
-gradio_client>=2.7.0,<3.0.0
+huggingface-hub>=0.34.0,<1.0.0
 
 # --- Testing, Cobertura y Calidad de Codigo ---
 httpx>=0.27.0
