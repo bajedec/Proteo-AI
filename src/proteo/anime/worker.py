@@ -1,9 +1,7 @@
 """Proceso independiente para generar ilustraciones anime."""
 
 import json
-import os
 import sys
-import traceback
 
 from src.proteo.anime.service import AnimeService
 

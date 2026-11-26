@@ -19,6 +19,12 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from src.proteo.anime.config import load_hf_space_config
+from src.proteo.anime.service import AnimeService
+from src.proteo.clients.huggingface_client import (
+    HuggingFaceConfigError,
+    HuggingFaceConnectionError,
+    HuggingFaceResponseError,
+)
 from src.proteo.planos.service import procesar_plano
 from src.validadores import (
     validar_archivo_imagen,
@@ -310,20 +316,46 @@ async def process_image(
         perfil_valido = validar_perfil_anime(anime_profile)
         seed_valido = None if seed is None else validar_seed(seed)
 
-        resultado_anime = await ejecutar_worker_anime(
-            contents=contents,
-            job_id=job_id,
-            profile=perfil_valido,
-            seed=seed_valido,
-            steps=steps,
-            guidance_scale=guidance_scale,
-            strength=strength,
-            controlnet_scale=controlnet_scale,
-        )
+        servicio_inyectado = getattr(app.state, "anime_service", None)
+        if servicio_inyectado is not None or not os.path.isfile(ANIME_PYTHON):
+            servicio_anime = servicio_inyectado or AnimeService()
+            resultado_anime = await asyncio.to_thread(
+                servicio_anime.procesar_anime,
+                contenido=contents,
+                outputs_dir=OUTPUTS_DIR,
+                job_id=job_id,
+                profile=perfil_valido,
+                seed=seed_valido,
+                steps=steps,
+                guidance_scale=guidance_scale,
+                strength=strength,
+                controlnet_scale=controlnet_scale,
+            )
+        else:
+            resultado_anime = await ejecutar_worker_anime(
+                contents=contents,
+                job_id=job_id,
+                profile=perfil_valido,
+                seed=seed_valido,
+                steps=steps,
+                guidance_scale=guidance_scale,
+                strength=strength,
+                controlnet_scale=controlnet_scale,
+            )
 
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except HuggingFaceConfigError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except (HuggingFaceConnectionError, HuggingFaceResponseError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
 
