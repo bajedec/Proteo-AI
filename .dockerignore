@@ -1,6 +1,7 @@
 .git/
 .github/
 .venv/
+.venv_anime/
 venv/
 env/
 __pycache__/
@@ -20,7 +21,14 @@ models/
 data/
 docs/
 temp/
+tests/
+*.pdf
 *.pptx
+*.docx
+propuesta-2.txt
+AGENTS.md
+src/proteo/planos/checkpoints/*/model.safetensors
+src/proteo/planos/checkpoints/*/.cache/
 .vscode/
 .idea/
 .DS_Store
