@@ -278,3 +278,4 @@ automáticamente (`skipUnless`) y nunca se ejecuta en CI.
   `seed` y, opcionalmente, `steps`, `guidance_scale`, `strength`,
   `controlnet_scale` (si se omiten se usan los defaults del Space).
 - `GET /api/download/{filename}`: descarga de `.png`, `.svg` y `.dxf`.
+
