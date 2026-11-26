@@ -199,9 +199,3 @@ $env:RUN_HF_INTEGRATION="1"; python -m unittest tests.test_hf_integration_real -
 | `GET` | `/health` | Estado del servicio, versión, metadatos de `SegFormer-B0` y configuración remota de Anime. |
 | `POST` | `/api/process` | Procesa una imagen en modo `planos` (local) o `anime` (remoto) con validación estricta. |
 | `GET` | `/api/download/{filename}` | Descarga segura de los archivos generados (`.dxf`, `.svg`, `.png`). |
-
----
-
-## 8. Documentación Adicional
-- [Documentación Técnica del Proyecto](docs/DOCUMENTACION_TECNICA.md)
-- [Guía de Sustentación en Vivo — Semana 15](docs/GUIA_SUSTENTACION_SEMANA15.md)
