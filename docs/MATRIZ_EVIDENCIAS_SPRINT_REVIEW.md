@@ -1,7 +1,7 @@
 # Matriz de Evidencias y Backlog Reconstruido — Sprint Review (Semana 15)
 
-**Proyecto:** Proteo AI (`v1.1.0`) — **Equipo:** Baje de C++  
-**Asignatura:** Construcción de Software (Universidad Continental — Consolidado 2)  
+**Proyecto:** Proteo AI (`v1.1.0`) — **Equipo:** Baje de C++
+**Asignatura:** Construcción de Software (Universidad Continental — Consolidado 2)
 **Fecha de revisión:** 03/12/2026 | **Commit verificado:** `c257bc7` (`dev` y `master`)
 
 ---
