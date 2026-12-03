@@ -140,3 +140,9 @@
 | PBI-08 | Cobertura de `download_model.py` y E2E | 93 % global; `download_model.py` al 0 % | Falta prueba unitaria del descargador y E2E de navegador |
 
 > **Nota:** La evidencia de Docker del PBI-07 fue aportada por el equipo de exposición y se conserva como hecho operativo histórico. No se deduce del repositorio y no se generaliza a todas las máquinas del equipo.
+
+## 4. Documentación complementaria
+
+La Definition of Done (DoD) establece las condiciones generales y específicas utilizadas para evaluar retrospectivamente el cumplimiento de los PBIs.
+
+Consultar [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) para revisar las condiciones de terminado, las evidencias y las limitaciones identificadas.
