@@ -24,7 +24,7 @@
 1. **Modo Planos (procesamiento local en CPU/GPU opcional):** segmenta semánticamente fotografías de fachadas mediante el modelo preentrenado **SegFormer-B0** (`Marco333/segformer-b0-facade-cmp`, ~14.2 MB), combina los límites arquitectónicos con detección de bordes **Canny**, simplifica contornos mediante el algoritmo **Ramer-Douglas-Peucker** (`cv2.approxPolyDP`) y exporta simultáneamente **`.PNG`**, **`.DXF`** (AutoCAD `R2010` con `LWPOLYLINE`) y **`.SVG`**.
 2. **Modo Anime (inferencia remota):** preprocesa localmente la fotografía (corrección EXIF, conversión RGB y escalado proporcional) y la envía mediante **`gradio_client`** en un subproceso aislado (`.venv_anime` / `/opt/anime-venv`) al Space público **`per58t/proteo-anime-api`** en Hugging Face ZeroGPU (endpoint `/generar_anime`), donde se ejecuta **Animagine XL 3.1 + ControlNet Depth + MiDaS** para devolver una ilustración **`.PNG`**.
 
-A fecha **03/12/2026**, la verificación local en `.venv` arrojó **78 pruebas unitarias/integración aprobadas y 1 prueba de integración real omitida (`RUN_HF_INTEGRATION`)**, una **cobertura global del 86 %** (610/711 instrucciones cubiertas) y **0 infracciones de `flake8`** (`--max-line-length=120`). Los detalles de brechas (cobertura 0 % en `worker.py` y `download_model.py`, ausencia de métricas cuantitativas propias de calidad IA y ausencia de pruebas ATDD formales) se documentan con transparencia en las secciones correspondientes.
+A fecha **03/12/2026**, la verificación local actualizada en `.venv` arrojó **85 pruebas aprobadas y 1 prueba de integración real omitida (`RUN_HF_INTEGRATION`)** (86 pruebas descubiertas incluyendo la nueva suite ATDD en `tests/test_acceptance_atdd.py`), una **cobertura global del 93 %** (658/711 instrucciones cubiertas) y **0 infracciones de `flake8`** (`--max-line-length=120`). Asimismo, se ejecutó una evaluación experimental por lotes sobre **168 fotografías de fachadas** (`168/168` éxitos funcionales y `504` archivos `.PNG`/`.DXF`/`.SVG` válidos; ver `docs/INFORME_EXPERIMENTAL_IA.md`). Los detalles de brechas (cobertura 0 % en `download_model.py`, ausencia de métricas cuantitativas propias de calidad semántica tipo IoU/SSIM y ausencia de pruebas E2E en navegador real) se documentan con transparencia en las secciones correspondientes.
 
 ---
 
@@ -150,13 +150,15 @@ Para evitar conflictos entre las dependencias de PyTorch/Transformers (`huggingf
 - **Arquitectura reportada del Space:** `cagliostrolab/animagine-xl-3.1` + `StableDiffusionXLControlNetImg2ImgPipeline` + `diffusers/controlnet-depth-sdxl-1.0` + `Intel/dpt-hybrid-midas` en FP16.
 - **Contrato de 8 parámetros en orden exacto:** `input_img` (`handle_file`), `prompt`, `negative_prompt`, `strength` (`0.75`), `controlnet_scale` (`0.65`), `guidance_scale` (`7.0`), `steps` (`35`), `seed` (`42`; `-1` aleatoria).
 
-### 9.3 Antecedentes de pruebas funcionales vs. experimentación cuantitativa
-Durante la validación previa del equipo se registraron los siguientes **antecedentes de ejecución funcional y rendimiento** (no métricas de calidad visual o geométrica):
+### 9.3 Antecedentes funcionales y evaluación experimental por lotes
+Además de las pruebas funcionales individuales previas (`tests/fachada_prueba.jpg` de `415 × 739` px procesada en ~5.55 s con `160` polilíneas, y prueba de Anime vía `TestClient` en ~29.4 s generando un PNG de `704 × 1280`), el equipo ejecutó una **evaluación experimental por lotes sobre 168 fotografías de fachadas** mediante `herramientas/evaluar_fachadas.py` (ver detalle completo en [`docs/INFORME_EXPERIMENTAL_IA.md`](INFORME_EXPERIMENTAL_IA.md)):
 
-- **Planos (antecedente funcional):** fotografía `tests/fachada_prueba.jpg` (`415 × 739` px), tiempo observado aproximado **5.55 s**, salida de **160 polilíneas** y generación de `.PNG`, `.DXF` y `.SVG`.
-- **Anime (antecedente funcional vía `TestClient`):** respuesta **HTTP 200**, tiempo observado aproximado **29.4 s**, imagen `.PNG` generada de **`704 × 1280`**.
+- **Lote evaluado (`tests/experimentos/fachadas/`):** `168` fotografías (`138` `.png` de `64 × 64` px y `30` `.jpg` de `640 × 640` px).
+- **Éxito funcional y estructural:** `168/168` (`100 %`), generando `504` archivos válidos (`168` `.PNG`, `168` `.DXF` y `168` `.SVG`).
+- **Rendimiento observado en estación con GTX 1650:** `20.876 s` acumulados, promedio `0.124 s`, mediana `0.088 s`, mínimo `0.078 s`, máximo `5.3 s` (primera imagen con carga en frío del modelo; promedio en régimen caliente de `0.093 s`).
+- **Polilíneas:** `3,978` totales (`23.68` promedio por imagen).
 
-**Limitación experimental explícita:** Estas cifras corresponden a tiempos de respuesta y verificación de salida válida; **no existen experimentos cuantitativos propios del equipo** que midan precisión geométrica o perceptual (como IoU, F1-score, SSIM, FID o evaluación comparativa con usuarios).
+**Limitación experimental explícita:** Tanto el lote de 168 imágenes como las pruebas individuales miden **estabilidad funcional, rendimiento y validez estructural de formatos**; **no existen experimentos cuantitativos propios del equipo** que midan precisión semántica o geométrica frente a anotaciones de referencia (como IoU, F1-score, SSIM o FID).
 
 ---
 
@@ -182,7 +184,7 @@ Durante la validación previa del equipo se registraron los siguientes **anteced
 
 ## 12. Pruebas automatizadas
 
-La suite de pruebas está organizada en 8 archivos bajo `tests/` y distingue tres niveles:
+La suite de pruebas está organizada en 9 archivos bajo `tests/` y distingue cuatro niveles:
 
 1. **Pruebas locales deterministas (sin red ni mocks complejos):**
    - `tests/test_validadores.py`: validaciones de prompt, extensión, tamaño, tolerancia RDP, grosor de línea, modo, perfil, semilla y archivo binario.
@@ -193,36 +195,38 @@ La suite de pruebas está organizada en 8 archivos bajo `tests/` y distingue tre
    - `tests/test_huggingface_client.py`: orden exacto de 8 parámetros en `predict`, timeouts Python/`httpx`, `AppError`, respuestas no-PNG, descarga por URL, ausencia de `gradio_client` y enmascaramiento de `HF_TOKEN`.
    - `tests/test_anime_service.py`: coordinación del flujo anime, semilla por defecto (`42`), parámetros personalizados, limpieza del temporal de entrada y validación de rangos.
    - `tests/test_frontend.py`: endpoints `/`, `/health`, `/api/process` (`planos` real local y `anime` con servicio inyectado en `app.state.anime_service`), `/api/download/` y presencia de controles de la UI.
-3. **Prueba de integración real contra Hugging Face (manual, omitida por defecto):**
+3. **Pruebas de aceptación automatizadas (ATDD):**
+   - `tests/test_acceptance_atdd.py`: 7 escenarios verificables (`CA-PLANOS-01..03`, `CA-ANIME-01..03`, `CA-GENERAL-01`) sobre el contrato HTTP completo (incluyendo `tests/fachada_prueba.jpg` y flujo `ejecutar_worker_anime` → `worker.main` con `gradio_client` mockeado). Ver [`docs/ATDD_ESCENARIOS_Y_CRITERIOS.md`](ATDD_ESCENARIOS_Y_CRITERIOS.md) y [`docs/INFORME_EJECUCION_ATDD.md`](INFORME_EJECUCION_ATDD.md).
+4. **Prueba de integración real contra Hugging Face (manual, omitida por defecto):**
    - `tests/test_hf_integration_real.py`: decorada con `@unittest.skipUnless(os.getenv("RUN_HF_INTEGRATION") == "1", ...)`; envía una imagen real de `512×512` a `per58t/proteo-anime-api` (`/generar_anime`) y verifica la firma PNG de la respuesta.
 
 ---
 
 ## 13. Resultados de Coverage y Flake8
 
-Resultados verificados directamente en `.venv` el **03/12/2026**:
+Resultados verificados directamente en `.venv` el **03/12/2026** tras incorporar la suite ATDD:
 
 ### 13.1 Ejecución de pruebas y Flake8
-- **`python -m unittest discover -s tests -v`:** **79 pruebas descubiertas** en `9.508s` → **`OK (skipped=1)`** (78 aprobadas; 1 omitida correspondiente a `test_generar_anime_en_space_real`).
+- **`python -m unittest discover -s tests -v`:** **86 pruebas descubiertas** en `9.711s` → **`OK (skipped=1)`** (85 aprobadas; 1 omitida correspondiente a `test_generar_anime_en_space_real`).
 - **`python -m flake8 src/ tests/ --max-line-length=120`:** ejecución limpia sin salida (**0 infracciones reportadas** bajo las reglas aplicadas sobre `src/` y `tests/`).
 
 ### 13.2 Cobertura por módulo (`coverage.py`)
 
 | Módulo | Instrucciones | Sin cubrir | Cobertura | Observación |
 |---|---:|---:|---:|---|
-| `src/app.py` | 126 | 40 | **68 %** | Sin cubrir principalmente `ejecutar_worker_anime` (líneas `94-199`, ruta de subproceso real omitida al inyectar `app.state.anime_service` en tests) y fallback `ImportError` de `dotenv` (`42-43`). |
+| `src/app.py` | 126 | 6 | **95 %** | Cobertura elevada al ejercitarse `ejecutar_worker_anime` en ATDD; sin cubrir solo fallback `ImportError` (`42-43`) y ramas puntuales de `OSError`/retorno inesperado (`139-140, 186, 194`). |
 | `src/proteo/anime/config.py` | 52 | 3 | **94 %** | Sin cubrir manejo de `HF_TIMEOUT_SECONDS` no numérico o `<= 0` (`112-113, 116`). |
 | `src/proteo/anime/prompt_manager.py` | 27 | 0 | **100 %** | Cobertura total en la suite medida. |
 | `src/proteo/anime/service.py` | 34 | 0 | **100 %** | Cobertura total en la suite medida. |
-| `src/proteo/anime/worker.py` | 13 | 13 | **0 %** | No ejecutado por la suite unitaria actual porque las pruebas del controlador inyectan `app.state.anime_service` en lugar de invocar el subproceso. |
-| `src/proteo/clients/huggingface_client.py` | 125 | 6 | **95 %** | Sin cubrir ramas puntuales como listas/tuplas/objetos en `_extraer_ruta_resultado` (`52, 60`) y `TypeError` en `Client(...)` (`126-127`). |
+| `src/proteo/anime/worker.py` | 13 | 1 | **92 %** | Ejercitado en flujo ATDD; sin cubrir únicamente el bloque `if __name__ == "__main__":` (`40`). |
+| `src/proteo/clients/huggingface_client.py` | 125 | 5 | **96 %** | Sin cubrir ramas puntuales en `_extraer_ruta_resultado` (`52, 60`), `TypeError` (`126-127`) y descarga vacía (`160`). |
 | `src/proteo/image/preprocessor.py` | 44 | 2 | **95 %** | Sin cubrir fallback de `Image.LANCZOS` antiguo y conversión de modos distintos de `RGB`/`RGBA` (`15, 28`). |
 | `src/proteo/planos/download_model.py` | 27 | 27 | **0 %** | Script CLI de descarga de pesos; no se ejecuta en tests unitarios para evitar descargas de red durante la suite. |
-| `src/proteo/planos/service.py` | 161 | 9 | **94 %** | Sin cubrir manejo de error de carga de modelo y ramas de redimensionamiento/contornos menores (`66, 83-84, 140-144, 199, 273-274`). |
+| `src/proteo/planos/service.py` | 161 | 8 | **95 %** | Sin cubrir manejo de error de carga de modelo y ramas de redimensionamiento/fallo (`66, 83-84, 140-144, 273-274`). |
 | `src/validadores.py` | 102 | 1 | **99 %** | Sin cubrir la línea `115` (`_validar_rango_numerico` con valor no numérico/bool directamente). |
-| **TOTAL** | **711** | **101** | **86 %** | Supera el mínimo del **60 %** configurado en `.coveragerc` y CI. |
+| **TOTAL** | **711** | **53** | **93 %** | Supera ampliamente el mínimo del **60 %** configurado en `.coveragerc` y CI. |
 
-> **Nota interpretativa:** Un 0 % de cobertura en `worker.py` y `download_model.py` indica que sus instrucciones no fueron ejercitadas durante la corrida medida de `unittest`; no implica por sí mismo que estén defectuosos, pero sí representa una brecha de pruebas automatizadas sobre el arranque del subproceso real y el script de descarga.
+> **Nota interpretativa:** Un 0 % de cobertura en `download_model.py` indica que sus instrucciones no fueron ejercitadas durante la corrida medida de `unittest`; no implica por sí mismo que esté defectuoso, pero sí representa una brecha pendiente de prueba unitaria con mocks sobre `hf_hub_download`.
 
 ---
 
@@ -242,8 +246,8 @@ El historial Git conserva dos ciclos completos **Red → Green → Refactor** y 
 3. **Flujo de detección de defecto en validación (29/10/2026):**
    - `1c942db` / `bce6c66` (`error-intencional`) → `320f701` (`arregla validadores`).
 
-### 14.2 Estado de ATDD (Brecha identificada)
-No existen en el repositorio archivos `.feature` (Gherkin/Behave), pruebas E2E de navegador (Playwright/Selenium), ni criterios de aceptación formalizados en una suite ATDD separada. Las pruebas de `tests/test_frontend.py` validan contratos HTTP e IDs del HTML mediante `FastAPI TestClient`, lo cual cubre integración backend-plantilla pero **no sustituye pruebas de aceptación ATDD completas**.
+### 14.2 Estado de ATDD
+A partir del **03/12/2026** se incorporó una suite de pruebas de aceptación automatizadas en `tests/test_acceptance_atdd.py` (7 escenarios verificables sobre `TestClient` cubriendo `CA-PLANOS-01..03`, `CA-ANIME-01..03` y `CA-GENERAL-01`) junto con `docs/ATDD_ESCENARIOS_Y_CRITERIOS.md` y `docs/INFORME_EJECUCION_ATDD.md`. Se aclara explícitamente que **no existía evidencia histórica de ATDD** previa a dicha fecha ni existen aún pruebas E2E ejecutadas sobre un navegador real (Playwright/Selenium).
 
 ---
 
@@ -252,18 +256,17 @@ No existen en el repositorio archivos `.feature` (Gherkin/Behave), pruebas E2E d
 El proyecto cuenta con [`Dockerfile`](../Dockerfile) y [`docker-compose.yml`](../docker-compose.yml) operativos sobre `python:3.11-slim`:
 
 - **Doble entorno dentro de la imagen:** instala PyTorch CPU (`--index-url https://download.pytorch.org/whl/cpu`) y `requirements.txt` en el Python principal, y crea `/opt/anime-venv` con `requirements-anime.txt` (`ANIME_PYTHON=/opt/anime-venv/bin/python`).
-- **Precarga offline de Planos:** con `ARG PRELOAD_MODEL=true` ejecuta `python -m src.proteo.planos.download_model` durante el build para incluir `model.safetensors` (~14.2 MB) en la imagen sin versionar binarios pesados en Git (nota: el commit `c257bc7` añadió el binario al árbol versionado y es un punto a revisar respecto al peso del repositorio).
+- **Precarga offline de Planos:** con `ARG PRELOAD_MODEL=true` ejecuta `python -m src.proteo.planos.download_model` durante el build para incluir `model.safetensors` (~14.2 MB) en la imagen sin depender de descarga en arranque.
 - **Seguridad y salud:** ejecuta Uvicorn bajo usuario sin privilegios (`appuser`) y define `HEALTHCHECK` cada 30 s contra `http://localhost:8000/health`.
 - **Persistencia:** `docker-compose.yml` monta `./outputs:/app/outputs` y expone `${APP_PORT:-8000}:8000`.
-- **Estado de verificación:** en CI se valida sintaxis (`docker compose config --quiet`). Como antecedente, ambos modos funcionaron en Docker en otro equipo tras configurar las variables de entorno; en la máquina actual de revisión el daemon de Docker Desktop no estaba iniciado al momento de auditar, por lo que queda como verificación previa obligatoria antes de la sustentación.
+- **Estado de verificación:** en CI se valida sintaxis (`docker compose config --quiet`). Adicionalmente, existe evidencia operativa previa de ejecución exitosa de `docker compose up --build -d`, contenedor `proteo-ai-web` en estado `healthy`, endpoint `/health` con respuesta HTTP `200` y funcionamiento confirmado de ambos modos (**Planos** y **Anime**) desde Docker en el equipo donde se realizó dicha verificación (no probado en todas las máquinas del equipo ni reejecutado en la sesión del 03/12/2026 por encontrarse detenido Docker Desktop).
 
 ---
 
 ## 16. CI/CD y Git
 
-- **Ramas verificadas el 03/12/2026:** `dev`, `origin/dev`, `master`, `origin/master` y `origin/main` apuntan sincronizadas al commit **`c257bc7`**, con el árbol de trabajo limpio (`nothing to commit, working tree clean`).
-- **Pipeline [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):** en cada `push` a `main`/`develop` y `pull_request` a `main`, instala Python 3.11, PyTorch CPU + `requirements.txt`, descarga `SegFormer-B0`, ejecuta `flake8 src/ tests/ --max-line-length=120`, corre `coverage run -m unittest discover -s tests -v`, exige `--fail-under=60` y valida `docker compose config --quiet`.
-- **Nota de ramas en CI:** actualmente `.github/workflows/ci.yml` escucha `main` y `develop`, mientras que las ramas activas locales/remotas principales del último consolidado son `dev` y `master` (además de `origin/main`). Conviene alinear los disparadores del workflow si se trabaja principalmente sobre `dev` y `master`.
+- **Ramas verificadas el 03/12/2026:** `dev` y `origin/dev` avanzaron tras los merges PR #2 (`68924fb`), PR #3 (`8e0ddc7`) y PR #4 (`e3c7fe4` en `origin/master`), manteniendo limpio el árbol respecto a archivos versionados.
+- **Pipeline [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):** actualizado en PR #2 (`d062709`/`68924fb`) para ejecutarse en cada `push` y `pull_request` sobre **`dev` y `master`**; instala Python 3.11, PyTorch CPU + `requirements.txt`, descarga `SegFormer-B0`, ejecuta `flake8 src/ tests/ --max-line-length=120`, corre `coverage run -m unittest discover -s tests -v`, exige `--fail-under=60` y valida `docker compose config --quiet`.
 
 ---
 
@@ -272,17 +275,16 @@ El proyecto cuenta con [`Dockerfile`](../Dockerfile) y [`docker-compose.yml`](..
 1. **Dependencia externa en Modo Anime:** requiere conexión a internet, disponibilidad del Space `per58t/proteo-anime-api`, colas de ZeroGPU Free y ausencia de saturación de cuota pública.
 2. **Limitaciones de SegFormer-B0 en Modo Planos:** entrenado con 378 fachadas rectificadas del CMP Dataset; fotografías con fuerte perspectiva, baja iluminación o abundante vegetación reducen la precisión de ventanas/balcones (`vegetation_occluder` se comporta como fondo).
 3. **Geometría CAD:** `generar_dxf` exporta polilíneas cerradas (`approxPolyDP`), sin reconstrucción de arcos ni curvas NURBS, y usa unidades en 0 (`$INSUNITS = 0`, sin escala métrica calibrada del mundo real).
-4. **Cobertura parcial en rutas auxiliares:** `worker.py` (0 %), `download_model.py` (0 %) y `ejecutar_worker_anime` en `src/app.py` (68 % global del módulo) carecen de pruebas unitarias directas con mocks de `subprocess.run` / `hf_hub_download`.
-5. **Ausencia de métricas cuantitativas propias de IA y artefactos ágiles formales:** no hay evaluaciones IoU/SSIM ejecutadas por el equipo ni documentos de PBIs, wireframes o ATDD versionados en el repositorio.
+4. **Cobertura parcial en descarga de pesos y ausencia de E2E en navegador:** `download_model.py` (`0 %`) carece de pruebas unitarias con mocks de `hf_hub_download` y no existen pruebas E2E automatizadas en navegador real sobre `static/js/app.js`.
+5. **Ausencia de métricas cuantitativas de precisión IA y artefactos ágiles previos:** la evaluación de 168 fachadas comprueba éxito funcional y validez estructural (`100 %`), no exactitud semántica (IoU/SSIM); el backlog, historias y wireframes fueron reconstruidos retrospectivamente.
 
 ---
 
 ## 18. Conclusiones y trabajo pendiente
 
-Proteo AI demuestra una arquitectura funcional y mantenible que separa interfaz, control HTTP, validaciones, inferencia local (`SegFormer-B0` + OpenCV/DXF/SVG) e inferencia remota (`gradio_client` en entorno aislado), respaldada por 78 pruebas automatizadas activas, 86 % de cobertura y 0 infracciones de Flake8.
+Proteo AI demuestra una arquitectura funcional y mantenible que separa interfaz, control HTTP, validaciones, inferencia local (`SegFormer-B0` + OpenCV/DXF/SVG) e inferencia remota (`gradio_client` en entorno aislado), respaldada por **85 pruebas automatizadas aprobadas** (1 real omitida por defecto), **93 % de cobertura**, **0 infracciones de Flake8** y una evaluación experimental sobre **168 fotografías de fachadas** (`168/168` válidas).
 
 **Acciones pendientes recomendadas:**
-1. Verificar `docker compose up --build -d` y ambos modos en vivo en el equipo que realizará la demostración.
-2. Añadir pruebas unitarias con `mock.patch("subprocess.run")` para `ejecutar_worker_anime` y `worker.py`, así como para `download_model.py`, elevando la cobertura de `src/app.py` y eliminando módulos en 0 %.
-3. Alinear `.github/workflows/ci.yml` para dispararse también en las ramas `dev` y `master`.
-4. Definir pruebas de aceptación (ATDD) y ejecutar una evaluación cuantitativa básica sobre un conjunto de fachadas de prueba si se continúa el proyecto en fases posteriores.
+1. Añadir pruebas unitarias con `mock.patch` sobre `hf_hub_download` para `download_model.py` (actualmente al `0 %`).
+2. Incorporar pruebas E2E en navegador real (Playwright/Selenium) y, si se continúa el proyecto, mediciones cuantitativas de segmentación/calidad sobre fachadas anotadas.
+3. Registrar una captura o bitácora controlada de la prueba real opcional `RUN_HF_INTEGRATION=1` cuando corresponda verificar cuota en vivo.
