@@ -1,12 +1,31 @@
 # Proteo AI — Estudio Híbrido de Planos CAD 2D e Ilustración Anime
 
-**Asignatura:** Construcción de Software — Universidad Continental (Consolidado 2 / Semana 15)  
+**Asignatura:** Construcción de Software — Universidad Continental (Evaluación por Competencias / Sprint Review Final)  
 **Equipo:** **Baje de C++**
 - **Diego Isaías Gutiérrez Ruiz** — DevOps / CI-CD
 - **Saul Adain Huillca Rodriguez** — Desarrollador Frontend
 - **Oscar Josué Pastor Quispe** — Desarrollador Fullstack
 - **Flor Camila Huallpa Cobos** — QA / Testing
 - **Humberto Zamora Moscoso** — Desarrollador Backend
+
+---
+
+## Índice de Documentación y Evidencias del Sprint Review
+
+Toda la documentación solicitada por la consigna de trabajo (competencias de **Experimentación**, **Gestión de Proyectos** y **Uso de Herramientas Modernas**) está versionada y enlazada directamente en el repositorio:
+
+| Criterio de Consigna | Documento / Evidencia en el Repositorio | Resumen |
+|---|---|---|
+| **Matriz consolidada (4.a–4.k)** | [`docs/MATRIZ_EVIDENCIAS_SPRINT_REVIEW.md`](docs/MATRIZ_EVIDENCIAS_SPRINT_REVIEW.md) | Trazabilidad completa de evidencias y PBIs frente a la rúbrica. |
+| **4.a — Backlog, Historias y Wireframes** | [`docs/PRODUCT_BACKLOG.md`](docs/PRODUCT_BACKLOG.md) · [`docs/HISTORIAS_USUARIO_Y_CRITERIOS.md`](docs/HISTORIAS_USUARIO_Y_CRITERIOS.md) · [`docs/WIREFRAMES.md`](docs/WIREFRAMES.md) | 8 PBIs (`PBI-01` a `PBI-08`), historias de usuario, criterios de aceptación y wireframes. |
+| **4.b — Pruebas TDD y ATDD** | [`docs/ATDD_ESCENARIOS_Y_CRITERIOS.md`](docs/ATDD_ESCENARIOS_Y_CRITERIOS.md) · [`docs/INFORME_EJECUCION_ATDD.md`](docs/INFORME_EJECUCION_ATDD.md) · [`tests/test_acceptance_atdd.py`](tests/test_acceptance_atdd.py) | Ciclos TDD Red–Green–Refactor + **7/7 escenarios ATDD** automatizados. |
+| **4.c — Definition of Done (DoD)** | [`docs/DEFINITION_OF_DONE.md`](docs/DEFINITION_OF_DONE.md) | Checklist formal (`DOD-01` a `DOD-07`) y evaluación por PBI. |
+| **4.d / 4.e — Flujo Git `dev` y `master`** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + Pull Requests `#2–#6` | Integración vía PRs en `dev` y `master` con CI estricto. |
+| **4.f — Experimentación e IA** | [`docs/INFORME_EXPERIMENTAL_IA.md`](docs/INFORME_EXPERIMENTAL_IA.md) · [`herramientas/evaluar_fachadas.py`](herramientas/evaluar_fachadas.py) · [`tests/experimentos/resultados_lote/resultados.csv`](tests/experimentos/resultados_lote/resultados.csv) | Lote reproducible de **168 fachadas** (`100 %` éxito funcional, `504` salidas válidas, `3,978` polilíneas, mediana `0.088 s` en GTX 1650) + métricas del modelo preentrenado (`mIoU = 0.4856`). |
+| **4.g / 4.h — GUI, Código Limpio y Pruebas** | [`docs/DOCUMENTACION_TECNICA.md`](docs/DOCUMENTACION_TECNICA.md) · [`src/`](src/) · [`tests/`](tests/) | **85/86 pruebas OK** (1 real omitida), **93 % cobertura**, **0 errores `flake8`**. |
+| **4.i — Docker y Portabilidad** | [`Dockerfile`](Dockerfile) · [`docker-compose.yml`](docker-compose.yml) · [`docs/GUIA_SUSTENTACION_SEMANA15.md`](docs/GUIA_SUSTENTACION_SEMANA15.md) | Doble entorno Python (PyTorch CPU + `/opt/anime-venv`), usuario `appuser`, `HEALTHCHECK` y volumen `./outputs`. |
+| **4.j — Justificación Tecnológica** | [`docs/JUSTIFICACION_TECNOLOGICA.md`](docs/JUSTIFICACION_TECNOLOGICA.md) | Comparativa formal de técnicas, metodologías y herramientas frente a alternativas. |
+| **4.k — Mejoras por Retroalimentación** | [`docs/MEJORAS_RETROALIMENTACION_DOCENTE.md`](docs/MEJORAS_RETROALIMENTACION_DOCENTE.md) | Matriz de 8 mejoras (`M-01` a `M-08`), commits de respaldo y evolución inicial → `v1.1.0`. |
 
 ---
 
@@ -20,7 +39,7 @@
   - **Backend & Web UI:** Python 3.11+, FastAPI, Uvicorn, Jinja2, Tailwind CSS, JavaScript ES6.
   - **IA Local (Planos):** PyTorch (CPU), Hugging Face Transformers (`SegFormer-B0`), OpenCV Headless, Pillow, NumPy, `ezdxf`.
   - **IA Remota (Anime):** `gradio_client` conectado a Hugging Face Spaces ZeroGPU (`per58t/proteo-anime-api`).
-  - **Calidad, CI/CD & Despliegue:** `unittest`, `coverage` (88%+), `flake8` (0 errores PEP8), GitHub Actions, **Docker** y **Docker Compose**.
+  - **Calidad, CI/CD & Despliegue:** `unittest` (85/86 OK + 7/7 ATDD), `coverage` (**93 %**, mínimo 60 %), `flake8` (0 errores PEP8), GitHub Actions (`dev` y `master`), **Docker** (doble entorno) y **Docker Compose**.
 
 ---
 
@@ -53,30 +72,43 @@ FastAPI Controller (src/app.py) ──► Validadores de Dominio (src/validadore
 
 ```text
 ia-proteo/
-├── .github/workflows/ci.yml      # Pipeline estricto CI (PyTorch CPU, SegFormer, flake8, coverage)
+├── .github/workflows/ci.yml      # Pipeline estricto CI en dev y master (PyTorch CPU, SegFormer, flake8, coverage)
 ├── docs/
-│   ├── DOCUMENTACION_TECNICA.md  # Documentación técnica del sistema y despliegue
-│   └── GUIA_SUSTENTACION_SEMANA15.md
+│   ├── MATRIZ_EVIDENCIAS_SPRINT_REVIEW.md  # Trazabilidad completa contra la rúbrica (4.a–4.k)
+│   ├── PRODUCT_BACKLOG.md                  # 8 PBIs con prioridades y trazabilidad
+│   ├── HISTORIAS_USUARIO_Y_CRITERIOS.md    # Historias detalladas y criterios de aceptación
+│   ├── WIREFRAMES.md                       # Wireframes y estructura visual de la GUI
+│   ├── DEFINITION_OF_DONE.md               # Definition of Done (DOD-01 a DOD-07)
+│   ├── ATDD_ESCENARIOS_Y_CRITERIOS.md      # 7 escenarios ATDD (Dado/Cuando/Entonces)
+│   ├── INFORME_EJECUCION_ATDD.md           # Resultados ATDD y cobertura (93 %)
+│   ├── INFORME_EXPERIMENTAL_IA.md          # Experimento reproducible sobre 168 fachadas
+│   ├── JUSTIFICACION_TECNOLOGICA.md        # Comparativa de técnicas, metodologías y herramientas
+│   ├── MEJORAS_RETROALIMENTACION_DOCENTE.md # Acciones correctivas y evolución hacia v1.1.0
+│   ├── DOCUMENTACION_TECNICA.md            # Documentación técnica integral (18 secciones)
+│   └── GUIA_SUSTENTACION_SEMANA15.md       # Guion de demostración en vivo y banco de preguntas
+├── herramientas/
+│   └── evaluar_fachadas.py       # Evaluador experimental por lotes (PNG, DXF, SVG, latencias)
 ├── prompts/anime/                # Plantillas de prompts positivos y negativos
 ├── src/
 │   ├── app.py                    # Servidor FastAPI y controlador HTTP
-│   ├── validadores.py            # Validación de archivos, modos, parámetros CAD y Anime
+│   ├── validadores.py            # Validación de archivos, modos, parámetros CAD y Anime (99 % cob.)
 │   └── proteo/
-│       ├── anime/                # Configuración, gestor de prompts, servicio y worker
+│       ├── anime/                # Configuración, gestor de prompts, servicio y worker aislado
 │       ├── clients/              # Cliente resiliente para Hugging Face Spaces
 │       ├── image/                # Preprocesamiento de imágenes (EXIF, RGB, escalado)
 │       └── planos/
-│           ├── checkpoints/segformer-b0-facade-cmp/  # Configs del modelo (pesos excluidos en Git)
+│           ├── checkpoints/segformer-b0-facade-cmp/  # Checkpoint SegFormer-B0 (Git LFS)
 │           ├── download_model.py # Descarga reproducible de model.safetensors (~14.2 MB)
 │           └── service.py        # Inferencia SegFormer-B0 + vectorización DXF/SVG/PNG
 ├── static/                       # JavaScript (app.js) y muestras de prueba
 ├── templates/index.html          # Interfaz Precision Dark Studio (Comparador, Zoom/Pan, Grilla)
-├── tests/                        # Suite de 79 pruebas unitarias e integración
-├── Dockerfile                    # Imagen portable Python 3.11-slim + PyTorch CPU + SegFormer-B0
+├── tests/                        # Suite de 86 pruebas (unitarias, integración, 7 ATDD y resultados experimentales)
+├── Dockerfile                    # Imagen portable Python 3.11-slim + PyTorch CPU + /opt/anime-venv + SegFormer-B0
 ├── docker-compose.yml            # Orquestación con puerto 8000, volumen outputs y healthcheck
 ├── .dockerignore
 ├── .env.example
-└── requirements.txt
+├── requirements.txt              # Dependencias principales (FastAPI, Planos, QA)
+└── requirements-anime.txt        # Dependencias aisladas del worker Anime (gradio_client)
 ```
 
 ---
@@ -109,7 +141,7 @@ ia-proteo/
 
 ## 4. Despliegue con Docker y Docker Compose (Recomendado)
 
-El `Dockerfile` construye una imagen portable sobre `python:3.11-slim`, instala PyTorch CPU + dependencias, precarga `model.safetensors` (~14.2 MB) en tiempo de build para funcionamiento offline del Modo Planos, ejecuta la aplicación bajo un usuario sin privilegios (`appuser`) y define un `HEALTHCHECK` automático sobre `/health`.
+El `Dockerfile` construye una imagen portable sobre `python:3.11-slim`, instala PyTorch CPU + dependencias de Planos en el entorno principal, crea un entorno aislado `/opt/anime-venv` (`requirements-anime.txt`) para el worker Anime, precarga `model.safetensors` (~14.2 MB) en tiempo de build para funcionamiento offline del Modo Planos, ejecuta la aplicación bajo un usuario sin privilegios (`appuser`) y define un `HEALTHCHECK` automático sobre `/health`.
 
 ### Con Docker Compose
 ```bash
@@ -176,9 +208,12 @@ uvicorn src.app:app --host 0.0.0.0 --port 8000 --reload
 ## 6. Pruebas Automatizadas, Cobertura y Linter
 
 ```bash
-# Suite completa de pruebas unitarias e integración + cobertura (>= 60%, actual ~88%)
+# Suite completa (86 pruebas: 85 aprobadas, 1 real omitida; incluye 7/7 ATDD) + cobertura (>= 60%, actual 93%)
 python -m coverage run -m unittest discover -s tests -v
 python -m coverage report --fail-under=60
+
+# Suite ATDD aislada (7 escenarios Dado/Cuando/Entonces)
+python -m unittest tests.test_acceptance_atdd -v
 
 # Verificación estricta de estilo PEP8 (0 errores)
 python -m flake8 src/ tests/ --max-line-length=120
